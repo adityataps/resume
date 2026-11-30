@@ -1,0 +1,47 @@
+schema_version: 1
+template: ../templates/classic.docx
+content_dir: ../content
+output_name: Resume_Aditya_Tapshalkar_Full
+person:
+  name: Aditya Tapshalkar
+  contact: '[aditya.tapshalkar.com](https://aditya.tapshalkar.com) | [aditya@tapshalkar.com](mailto:aditya@tapshalkar.com)
+    | (404) 200 5686 | US Citizen'
+sections:
+- title: Summary
+  entries:
+  - summary
+- title: Professional Experience
+  entries:
+  - finastra
+  - global-payments
+  - apptega-expanded
+  - eightfold-expanded
+- title: Research Experience
+  entries:
+  - graduate-research
+  - undergraduate-research
+- title: Education
+  entries:
+  - education-school
+  - education-ms
+  - education-bs
+  - education-details
+- title: Certifications
+  entries:
+  - gcp-certification
+  - aws-certification
+  - deep-learning-certification
+- title: Technical Skills
+  entries:
+  - technical-skills-expanded
+  page_break_before: true
+- title: Projects
+  entries:
+  - homelab
+  - kerasblocks
+  - unmasker
+  - clanker-gauntlet
+  - agentic-smart-search
+  - cancer-qol
+  - ad-gcn
+  - art-visualization

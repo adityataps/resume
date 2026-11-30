@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "resume-templater"
+version = "0.1.0"
+description = "Build editable Word and PDF resumes from Markdown."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "docxtpl>=0.20.2,<0.21",
+  "markdown-it-py>=4,<5",
+  "PyYAML>=6,<7",
+  "pypdf>=6,<7",
+]
+
+[project.scripts]
+resume = "resume_templater.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.14,<0.15", "pymupdf>=1.26,<2"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/resume_templater"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = ["integration: requires an installed LibreOffice converter"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
