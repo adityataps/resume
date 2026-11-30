@@ -166,13 +166,44 @@ def test_unrelated_valid_resume_outputs_are_excluded(outputs):
         assert not any(name.startswith(stem) for name in archive.namelist())
 
 
-def test_pages_staging_contains_only_default_pdf_index_and_marker(outputs, tmp_path):
+def test_pages_preserves_default_filename_and_a_compatible_pdf_alias(outputs, tmp_path):
     archive = package(outputs)["resume"]
     site = tmp_path / "site"
     prepare_pages(archive, site)
-    assert {path.name for path in site.iterdir()} == {"resume.pdf", "index.html", ".nojekyll"}
+    assert {path.name for path in site.iterdir()} == {
+        "Resume_Default.pdf",
+        "resume.pdf",
+        "index.html",
+        ".nojekyll",
+    }
+    assert (site / "Resume_Default.pdf").read_bytes() == (
+        outputs / "Resume_Default.pdf"
+    ).read_bytes()
     assert (site / "resume.pdf").read_bytes() == (outputs / "Resume_Default.pdf").read_bytes()
-    assert "resume.pdf" in (site / "index.html").read_text()
+    html = (site / "index.html").read_text()
+    assert 'content="0;url=Resume_Default.pdf"' in html
+    assert 'href="Resume_Default.pdf"' in html
+    assert 'download="Resume_Default.pdf"' in html
+
+
+def test_generic_profile_filename_does_not_duplicate_the_pdf(tmp_path):
+    archive = tmp_path / "resume.zip"
+    pdf = b"%PDF-sample"
+    with ZipFile(archive, "w") as package:
+        package.writestr("resume.pdf", pdf)
+        package.writestr(
+            "BUILD_INFO.json",
+            json.dumps(
+                {
+                    "kind": "resume",
+                    "default_pdf": "resume.pdf",
+                    "files": {"resume.pdf": hashlib.sha256(pdf).hexdigest()},
+                }
+            ),
+        )
+    site = tmp_path / "site"
+    prepare_pages(archive, site)
+    assert {path.name for path in site.iterdir()} == {"resume.pdf", "index.html", ".nojekyll"}
 
 
 @pytest.mark.parametrize("default_pdf", ["../private.pdf", "/private.pdf", "not-a-pdf.txt"])

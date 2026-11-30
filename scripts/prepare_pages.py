@@ -3,7 +3,9 @@
 import argparse
 import hashlib
 import json
+from html import escape
 from pathlib import Path
+from urllib.parse import quote
 from zipfile import BadZipFile, ZipFile
 
 
@@ -36,13 +38,18 @@ def prepare_pages(archive: Path, output_dir: Path) -> None:
         output_dir.mkdir(parents=True, exist_ok=False)
     except FileExistsError as exc:
         raise ValueError(f"Pages output directory already exists: {output_dir}") from exc
-    (output_dir / "resume.pdf").write_bytes(pdf)
+    (output_dir / filename).write_bytes(pdf)
+    if filename != "resume.pdf":
+        (output_dir / "resume.pdf").write_bytes(pdf)
     (output_dir / ".nojekyll").touch()
+    target = quote(filename, safe="")
     (output_dir / "index.html").write_text(
         '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        '<title>Resume</title><meta http-equiv="refresh" content="0;url=resume.pdf">'
-        '</head><body><a href="resume.pdf">View the resume PDF</a></body></html>\n',
+        f'<title>Resume</title><link rel="canonical" href="{target}">'
+        f'<meta http-equiv="refresh" content="0;url={target}">'
+        f'</head><body><a href="{target}" download="{escape(filename, quote=True)}">'
+        "Download the resume PDF</a></body></html>\n",
         encoding="utf-8",
     )
 

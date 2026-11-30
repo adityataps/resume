@@ -2,7 +2,7 @@
 
 [![Resume build](https://github.com/adityataps/resume/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/adityataps/resume/actions/workflows/build.yml)
 
-[View the default resume PDF](https://adityataps.github.io/resume/resume.pdf)
+[View the default resume PDF](https://adityataps.github.io/resume/Resume_Aditya_Tapshalkar.pdf)
 
 Maintain resume content in Markdown and generate an editable Word document plus a PDF from one template. Python fills the Word template; LibreOffice converts that exact document to PDF.
 
@@ -139,7 +139,7 @@ The Python wheel contains the CLI; use it with a checkout or your own content/pr
 
 ## Host the default PDF with GitHub Pages
 
-The default resume is hosted at [resume.pdf](https://adityataps.github.io/resume/resume.pdf) through GitHub Pages, without a separate CDN account. The workflow in `.github/workflows/pages.yml` follows successful main builds. The repository variable `PUBLISH_RESUME_PAGES=true` enables updates; setting it to `false` pauses future updates without removing the existing site.
+The default resume is hosted at [Resume_Aditya_Tapshalkar.pdf](https://adityataps.github.io/resume/Resume_Aditya_Tapshalkar.pdf) through GitHub Pages, without a separate CDN account. The hosted filename follows the default profile's `output_name`, giving browser downloads a descriptive filename. The workflow in `.github/workflows/pages.yml` follows successful main builds. The repository variable `PUBLISH_RESUME_PAGES=true` enables updates; setting it to `false` pauses future updates without removing the existing site.
 
 This repository is public and can use GitHub Pages on GitHub Free. Private forks require a qualifying plan for Pages. See [GitHub Pages availability](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) and [Pages publishing](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
@@ -149,9 +149,9 @@ Configuration for a fork or fresh repository:
 2. In **Settings → Secrets and variables → Actions → Variables**, create `PUBLISH_RESUME_PAGES` with value `true`.
 3. Once **Resume build** has succeeded, run **Publish default resume PDF** from the Actions tab against `main`. Future successful main builds trigger publication automatically.
 
-Only `resume.pdf` from `profiles/default.yaml`, a minimal index redirect, and `.nojekyll` are deployed. The full resume, DOCX files, source, and metadata remain outside the site. Deployments are serialized and select the newest successful main build, so a later completion of an older run cannot roll back the PDF, and a newer failing commit does not hide the last successful build. The normal project URL would be `https://adityataps.github.io/resume/resume.pdf`; a configured custom domain may change the base URL.
+Only the default profile's PDF, a compatibility copy at `resume.pdf`, a minimal index redirect, and `.nojekyll` are deployed. The full resume, DOCX files, source, and metadata remain outside the site. Deployments are serialized and select the newest successful main build, so a later completion of an older run cannot roll back the PDF, and a newer failing commit does not hide the last successful build. The project PDF URL is `https://adityataps.github.io/resume/Resume_Aditya_Tapshalkar.pdf`; a configured custom domain may change the base URL.
 
-The Pages deployment environment reports the actual site URL. Open the root to redirect to the PDF, or append `resume.pdf` to link directly to it. Word and PDF downloads for both profiles remain available as Actions artifacts. To prepare and inspect the exact site contents locally:
+The Pages deployment environment reports the actual site URL. Open the root to redirect to the named PDF, or append the default profile's PDF filename to link directly to it. Existing `resume.pdf` links remain valid aliases. Word and PDF downloads for both profiles remain available as Actions artifacts. To prepare and inspect the exact site contents locally:
 
 ```sh
 uv run python scripts/prepare_pages.py \
