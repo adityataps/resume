@@ -2,6 +2,8 @@
 
 [![Resume build](https://github.com/adityataps/resume/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/adityataps/resume/actions/workflows/build.yml)
 
+[View the default resume PDF](https://adityataps.github.io/resume/resume.pdf)
+
 Maintain resume content in Markdown and generate an editable Word document plus a PDF from one template. Python fills the Word template; LibreOffice converts that exact document to PDF.
 
 ## Try it
@@ -106,7 +108,7 @@ The template uses [Carlito](assets/fonts/README.md), with its OFL license includ
 The workflow in `.github/workflows/build.yml` runs lint, tests, real PDF rendering checks, both resume builds, and Python package builds. Successful runs provide two downloads in their summary and Artifacts section:
 
 - `resumes-2026-11-30T184530Z-abcdef12.zip`: both profiles' DOCX/PDF files and build metadata.
-- `resume-templater-v0.1.0-2026-11-30T184530Z-abcdef12.zip`: the current version's wheel and source archive.
+- `resume-templater-v0.2.0-2026-11-30T184530Z-abcdef12.zip`: the current version's wheel and source archive.
 
 Names use the build's UTC timestamp and short commit hash; the tool ZIP also includes the package version. Each ZIP contains its files directly plus `BUILD_INFO.json` with source revision and file hashes. The uploaded file is the ZIP itself, so downloads have no extra ZIP wrapper. Actions downloads expire according to the repository's artifact retention policy.
 
@@ -125,23 +127,23 @@ Only the templater has tagged GitHub releases. Resume updates use build artifact
 
 ```sh
 # After the desired source is committed and pushed to main:
-git tag -a templater/v0.1.0 -m "Resume templater v0.1.0"
-git push origin templater/v0.1.0
+git tag -a templater/v0.2.0 -m "Resume templater v0.2.0"
+git push origin templater/v0.2.0
 ```
 
 The tag push runs validation, builds the downloads, and creates a release containing the templater ZIP plus its wheel and source archive as separate assets. Find it under the repository's [Releases](https://github.com/adityataps/resume/releases). Do not create the release manually first: the tag workflow creates it after the build succeeds.
 
-The tag must match the version in `pyproject.toml`. For the next version, update that field, run `uv sync` to refresh `uv.lock`, commit/push, and tag the matching version (for example `templater/v0.1.1`). Use patch versions for fixes, minor versions for added functionality, and a major version for incompatible changes. Editing resume content does not require a tool version bump. Existing published releases are not silently overwritten by reruns; use a new version for a new release. Local builds do not publish anything.
+The tag must match the version in `pyproject.toml`. For the next version, update that field, run `uv sync` to refresh `uv.lock`, commit/push, and tag the matching version (for example `templater/v0.2.1`). Use patch versions for fixes, minor versions for added functionality, and a major version for incompatible changes. Editing resume content does not require a tool version bump. Existing published releases are not silently overwritten by reruns; use a new version for a new release. Local builds do not publish anything.
 
 The Python wheel contains the CLI; use it with a checkout or your own content/profile/template files. The source archive also includes this project's examples, template, and bundled fonts.
 
 ## Host the default PDF with GitHub Pages
 
-GitHub Pages can serve a stable `resume.pdf` URL without a separate CDN account. The workflow in `.github/workflows/pages.yml` is prepared but opt-in: enable the repository variable `PUBLISH_RESUME_PAGES=true` only when ready to publish the default resume publicly.
+The default resume is hosted at [resume.pdf](https://adityataps.github.io/resume/resume.pdf) through GitHub Pages, without a separate CDN account. The workflow in `.github/workflows/pages.yml` follows successful main builds. The repository variable `PUBLISH_RESUME_PAGES=true` enables updates; setting it to `false` pauses future updates without removing the existing site.
 
-This repository is private. Pages from a private repository requires a qualifying GitHub plan, such as GitHub Pro. A public Pages site can serve the PDF while the repository stays private. See [GitHub Pages availability](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) and [Pages publishing](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+This repository is public and can use GitHub Pages on GitHub Free. Private forks require a qualifying plan for Pages. See [GitHub Pages availability](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) and [Pages publishing](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
-Activation:
+Configuration for a fork or fresh repository:
 
 1. In repository **Settings → Pages**, choose **GitHub Actions** as the build source.
 2. In **Settings → Secrets and variables → Actions → Variables**, create `PUBLISH_RESUME_PAGES` with value `true`.
@@ -149,7 +151,7 @@ Activation:
 
 Only `resume.pdf` from `profiles/default.yaml`, a minimal index redirect, and `.nojekyll` are deployed. The full resume, DOCX files, source, and metadata remain outside the site. Deployments are serialized and select the newest successful main build, so a later completion of an older run cannot roll back the PDF, and a newer failing commit does not hide the last successful build. The normal project URL would be `https://adityataps.github.io/resume/resume.pdf`; a configured custom domain may change the base URL.
 
-The Pages deployment environment reports the actual site URL. Open the root to redirect to the PDF, or append `resume.pdf` to link directly to it. Word and PDF downloads for both profiles remain available privately through Actions. To prepare and inspect the exact site contents locally:
+The Pages deployment environment reports the actual site URL. Open the root to redirect to the PDF, or append `resume.pdf` to link directly to it. Word and PDF downloads for both profiles remain available as Actions artifacts. To prepare and inspect the exact site contents locally:
 
 ```sh
 uv run python scripts/prepare_pages.py \
