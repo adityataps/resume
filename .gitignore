@@ -8,4 +8,5 @@ dist/
 .superpowers/
 .worktrees/
 .tools/
+_site/
 .DS_Store
