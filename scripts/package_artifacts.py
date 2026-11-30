@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import tempfile
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -16,13 +17,26 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+@dataclass(frozen=True)
+class ResumeBuild:
+    output_name: str
+    profile_name: str
+    profile_digest: str
+
+
 def _require_file(path: Path) -> None:
     if not path.is_file() or path.is_symlink() or not path.stat().st_size:
         raise ValueError(f"Missing or invalid build output: {path}")
 
 
 def create_archives(
-    dist: Path, *, version: str, revision: str, default_pdf: str, built_at: datetime | None = None
+    dist: Path,
+    *,
+    version: str,
+    revision: str,
+    default_pdf: str,
+    resume_builds: list[ResumeBuild],
+    built_at: datetime | None = None,
 ) -> dict[str, Path]:
     if not re.fullmatch(r"[0-9a-fA-F]{8,40}", revision):
         raise ValueError("revision must be a Git commit hash")
@@ -38,17 +52,29 @@ def create_archives(
         "templater": f"resume-templater-v{version}-{stamp}.zip",
     }
 
-    stems = sorted({path.stem for pattern in ["*.docx", "*.pdf"] for path in dist.glob(pattern)})
-    if not stems:
-        raise ValueError(f"No resume outputs found in {dist}")
+    stems = [item.output_name for item in resume_builds]
+    if not stems or any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", stem) for stem in stems):
+        raise ValueError("Invalid resume output names")
+    if len(stems) != len(set(stems)):
+        raise ValueError("Resume profiles must have distinct output_name values")
     resume_files = []
-    for stem in stems:
+    for spec in resume_builds:
+        stem = spec.output_name
         word, pdf, metadata = [
             dist / f"{stem}{suffix}" for suffix in [".docx", ".pdf", ".build.json"]
         ]
         for path in [word, pdf, metadata]:
             _require_file(path)
         manifest = json.loads(metadata.read_text(encoding="utf-8"))
+        if (
+            not isinstance(manifest, dict)
+            or manifest.get("profile") != spec.profile_name
+            or not isinstance(manifest.get("inputs"), dict)
+            or manifest["inputs"].get(spec.profile_name) != spec.profile_digest
+        ):
+            raise ValueError(
+                f"Build metadata does not match the intended profile: {spec.profile_name}"
+            )
         expected = manifest.get("outputs") if isinstance(manifest, dict) else None
         if not isinstance(expected, dict):
             raise ValueError(f"Invalid output hashes in {metadata}")
@@ -99,14 +125,25 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist", type=Path, default=Path("dist"))
     parser.add_argument("--profile", type=Path, default=Path("profiles/default.yaml"))
+    parser.add_argument("--full-profile", type=Path, default=Path("profiles/full.yaml"))
     args = parser.parse_args()
     try:
         revision = subprocess.run(
             ["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True
         ).stdout.strip()
-        default_pdf = load_profile(args.profile).output_name + ".pdf"
+        profiles = [load_profile(args.profile), load_profile(args.full_profile)]
+        default_pdf = profiles[0].output_name + ".pdf"
         archives = create_archives(
-            args.dist, version=__version__, revision=revision, default_pdf=default_pdf
+            args.dist,
+            version=__version__,
+            revision=revision,
+            default_pdf=default_pdf,
+            resume_builds=[
+                ResumeBuild(
+                    profile.output_name, profile.path.name, digest(profile.path.read_bytes())
+                )
+                for profile in profiles
+            ],
         )
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"error: {exc}\n")

@@ -5,27 +5,34 @@ from zipfile import ZipFile
 
 import pytest
 
-from scripts.package_artifacts import create_archives
+from scripts.package_artifacts import ResumeBuild, create_archives
 from scripts.prepare_pages import prepare_pages
 
 REVISION = "abcdef1234567890abcdef1234567890abcdef12"
 BUILT_AT = datetime(2026, 11, 30, 18, 45, 30, tzinfo=UTC)
+SPECS = [
+    ResumeBuild("Resume_Default", "default.yaml", "a" * 64),
+    ResumeBuild("Resume_Full", "full.yaml", "b" * 64),
+]
 
 
 @pytest.fixture
 def outputs(tmp_path):
     dist = tmp_path / "dist"
     dist.mkdir()
-    for stem in ["Resume_Default", "Resume_Full"]:
+    for spec in SPECS:
+        stem = spec.output_name
         files = {f"{stem}.docx": b"Word document", f"{stem}.pdf": b"%PDF-1.7\nPDF contents"}
         for name, data in files.items():
             (dist / name).write_bytes(data)
         (dist / f"{stem}.build.json").write_text(
             json.dumps(
                 {
+                    "profile": spec.profile_name,
+                    "inputs": {spec.profile_name: spec.profile_digest},
                     "outputs": {
                         name: hashlib.sha256(data).hexdigest() for name, data in files.items()
-                    }
+                    },
                 }
             )
         )
@@ -43,6 +50,7 @@ def package(outputs, **kwargs):
         revision=REVISION,
         default_pdf="Resume_Default.pdf",
         built_at=BUILT_AT,
+        resume_builds=SPECS,
         **kwargs,
     )
 
@@ -90,6 +98,7 @@ def test_timestamp_is_converted_to_utc(outputs):
         revision=REVISION,
         default_pdf="Resume_Default.pdf",
         built_at=local_time,
+        resume_builds=SPECS,
     )
     assert "2026-11-30T184530Z" in result["resume"].name
 
@@ -114,6 +123,47 @@ def test_changed_pdf_cannot_be_packaged_with_stale_metadata(outputs):
     (outputs / "Resume_Default.pdf").write_bytes(b"%PDF-changed")
     with pytest.raises(ValueError, match="hash"):
         package(outputs)
+
+
+def test_missing_full_resume_trio_is_rejected(outputs):
+    for path in outputs.glob("Resume_Full.*"):
+        path.unlink()
+    with pytest.raises(ValueError, match="Missing"):
+        package(outputs)
+
+
+def test_profiles_with_the_same_output_name_are_rejected(outputs):
+    with pytest.raises(ValueError, match="distinct output_name"):
+        create_archives(
+            outputs,
+            version="1.2.3",
+            revision=REVISION,
+            default_pdf="Resume_Default.pdf",
+            resume_builds=[SPECS[0], SPECS[0]],
+        )
+
+
+def test_a_full_profile_cannot_be_published_as_the_default_pdf(outputs):
+    path = outputs / "Resume_Default.build.json"
+    info = json.loads(path.read_text())
+    info["profile"] = "full.yaml"
+    path.write_text(json.dumps(info))
+    with pytest.raises(ValueError, match="profile"):
+        package(outputs)
+
+
+def test_unrelated_valid_resume_outputs_are_excluded(outputs):
+    stem = "Old_Resume"
+    files = {f"{stem}.docx": b"old word", f"{stem}.pdf": b"%PDF-old"}
+    for name, data in files.items():
+        (outputs / name).write_bytes(data)
+    (outputs / f"{stem}.build.json").write_text(
+        json.dumps(
+            {"outputs": {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}}
+        )
+    )
+    with ZipFile(package(outputs)["resume"]) as archive:
+        assert not any(name.startswith(stem) for name in archive.namelist())
 
 
 def test_pages_staging_contains_only_default_pdf_index_and_marker(outputs, tmp_path):

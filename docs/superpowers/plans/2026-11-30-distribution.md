@@ -35,7 +35,7 @@
 
 - [x] Upload two raw ZIP artifacts and expose their names as build job outputs.
 - [x] Trigger releases only for templater tags; preserve the tool ZIP and attach it with its Python packages.
-- [x] Add a Pages job gated by `PUBLISH_RESUME_PAGES=true`, with minimal permissions and deployment serialization.
+- [x] Add a separate Pages workflow gated by `PUBLISH_RESUME_PAGES=true`, with minimal permissions and deployment serialization.
 - [x] Document artifact names, templater version tags, account requirements, public PDF scope, and activation.
-- [ ] Request one independent review; address important findings with regression tests.
+- [x] Request one independent review; address important findings with regression tests.
 - [ ] Commit/push and verify the hosted build and downloaded artifact contents. Leave Pages activation pending user approval.

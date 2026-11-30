@@ -119,7 +119,7 @@ uv build
 uv run python scripts/package_artifacts.py
 ```
 
-The ZIPs are written to `dist/archives/`. Packaging verifies that resume files match their build metadata and excludes Python packages left over from older versions.
+The ZIPs are written to `dist/archives/`. Packaging selects exactly the default/full profiles, requires distinct output names, verifies each profile's identity and file hashes, and excludes unrelated resume outputs or Python packages left over from older versions. Alternate profile paths can be supplied with `--profile` and `--full-profile`.
 
 Only the templater has tagged GitHub releases. Resume updates use build artifacts and the hosted PDF; they do not create releases.
 
@@ -137,7 +137,7 @@ The Python wheel contains the CLI; use it with a checkout or your own content/pr
 
 ## Host the default PDF with GitHub Pages
 
-GitHub Pages can serve a stable `resume.pdf` URL without a separate CDN account. The Pages job is prepared but opt-in: enable the repository variable `PUBLISH_RESUME_PAGES=true` only when ready to publish the default resume publicly.
+GitHub Pages can serve a stable `resume.pdf` URL without a separate CDN account. The workflow in `.github/workflows/pages.yml` is prepared but opt-in: enable the repository variable `PUBLISH_RESUME_PAGES=true` only when ready to publish the default resume publicly.
 
 This repository is private. Pages from a private repository requires a qualifying GitHub plan, such as GitHub Pro. A public Pages site can serve the PDF while the repository stays private. See [GitHub Pages availability](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) and [Pages publishing](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
@@ -145,9 +145,9 @@ Activation:
 
 1. In repository **Settings → Pages**, choose **GitHub Actions** as the build source.
 2. In **Settings → Secrets and variables → Actions → Variables**, create `PUBLISH_RESUME_PAGES` with value `true`.
-3. Run **Build and release resumes** from the Actions tab against `main`, or push a new commit to `main`.
+3. Once **Resume build** has succeeded, run **Publish default resume PDF** from the Actions tab against `main`. Future successful main builds trigger publication automatically.
 
-Only `resume.pdf` from `profiles/default.yaml`, a minimal index redirect, and `.nojekyll` are deployed. The full resume, DOCX files, source, and metadata remain outside the site. The PDF updates after successful main builds; an older build cannot overwrite a newer main deployment. The normal project URL would be `https://adityataps.github.io/resume/resume.pdf`; a configured custom domain may change the base URL.
+Only `resume.pdf` from `profiles/default.yaml`, a minimal index redirect, and `.nojekyll` are deployed. The full resume, DOCX files, source, and metadata remain outside the site. Deployments are serialized and select the newest successful main build, so a later completion of an older run cannot roll back the PDF, and a newer failing commit does not hide the last successful build. The normal project URL would be `https://adityataps.github.io/resume/resume.pdf`; a configured custom domain may change the base URL.
 
 The Pages deployment environment reports the actual site URL. Open the root to redirect to the PDF, or append `resume.pdf` to link directly to it. Word and PDF downloads for both profiles remain available privately through Actions. To prepare and inspect the exact site contents locally:
 

@@ -10,7 +10,7 @@ Create two real ZIP files: `resumes-<UTC timestamp>-<short commit>.zip` and `res
 
 Use only `templater/vX.Y.Z` tags for releases, attaching the tool ZIP plus wheel/source distribution. The user explicitly removed resume releases; resume ZIPs remain timestamped Actions artifacts. The user selected Pages updates after each successful main build. Use the stable PDF URL for the current resume.
 
-GitHub Pages can publish the default PDF with an index redirect; an external CDN adds no benefit here. Keep deployment opt-in with the repository variable `PUBLISH_RESUME_PAGES=true`. Publish only `resume.pdf`, a minimal index, and `.nojekyll`. Source, full resume, DOCX, metadata, and packages are excluded from the site. The repository is private; enabling public hosting and configuring Pages require a separate explicit decision. Do not change visibility or create releases in this task.
+GitHub Pages can publish the default PDF with an index redirect; an external CDN adds no benefit here. A separate Pages workflow follows successful main builds and remains opt-in with the repository variable `PUBLISH_RESUME_PAGES=true`. Serialize deployments without cancellation and select the newest successful main run by workflow run number, including manual main builds. Publish only `resume.pdf`, a minimal index, and `.nojekyll`. Source, full resume, DOCX, metadata, and packages are excluded from the site. Require distinct profile output names and verify source-profile identity/hashes before packaging, so collisions cannot expose the full profile as the default. The repository is private; enabling public hosting and configuring Pages require a separate explicit decision. Do not change visibility or create releases in this task.
 
 ## Verification
 
