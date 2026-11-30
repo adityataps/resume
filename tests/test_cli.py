@@ -1,11 +1,8 @@
 import subprocess
 import sys
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_cli_docx_only(tmp_path):
+def test_cli_docx_only(tmp_path, sample_profile):
     result = subprocess.run(
         [
             sys.executable,
@@ -13,7 +10,7 @@ def test_cli_docx_only(tmp_path):
             "resume_templater",
             "build",
             "--profile",
-            str(ROOT / "profiles/default.yaml"),
+            str(sample_profile),
             "--output-dir",
             str(tmp_path),
             "--docx-only",
@@ -23,7 +20,7 @@ def test_cli_docx_only(tmp_path):
     )
     assert result.returncode == 0, result.stderr
     assert "DOCX:" in result.stdout
-    assert (tmp_path / "Resume_Aditya_Tapshalkar.docx").exists()
+    assert (tmp_path / "Sample.docx").exists()
 
 
 def test_cli_error_is_readable_without_traceback(tmp_path):

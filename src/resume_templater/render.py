@@ -4,6 +4,8 @@ from pathlib import Path
 from zipfile import BadZipFile
 
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
+from docx.opc.part import XmlPart
+from docx.oxml.ns import qn
 from docxtpl import DocxTemplate, RichText
 from jinja2 import Environment, StrictUndefined, TemplateError
 from lxml.etree import XMLSyntaxError
@@ -47,15 +49,18 @@ def render_docx(profile: Profile, entries: dict[str, Entry], destination: Path) 
     try:
         template = DocxTemplate(profile.template)
         template.init_docx()
-        header_part = template.docx.sections[0].header.part
+        links = {}
 
-        def header_url(url):
-            return header_part.relate_to(url, RT.HYPERLINK, is_external=True)
+        def url_id(url):
+            # Resolve after rendering, when each hyperlink's actual Word part is known.
+            identifier = f"resumeTemplaterLink{len(links) + 1}"
+            links[identifier] = url
+            return identifier
 
         context = {
             "person": {
                 "name": profile.person.name,
-                "contact": _rich_text(parse_inline(profile.person.contact), header_url),
+                "contact": _rich_text(parse_inline(profile.person.contact), url_id),
             },
             "sections": [
                 {
@@ -69,7 +74,7 @@ def render_docx(profile: Profile, entries: dict[str, Entry], destination: Path) 
                             "blocks": [
                                 {
                                     "bullet": block.bullet,
-                                    "text": _rich_text(block.tokens, template.build_url_id),
+                                    "text": _rich_text(block.tokens, url_id),
                                 }
                                 for block in entry.blocks
                             ],
@@ -81,6 +86,12 @@ def render_docx(profile: Profile, entries: dict[str, Entry], destination: Path) 
             ],
         }
         template.render(context, jinja_env=Environment(undefined=StrictUndefined), autoescape=True)
+        for part in template.docx.part.package.parts:
+            if isinstance(part, XmlPart):
+                for link in part.element.iter(qn("w:hyperlink")):
+                    target = links.get(link.get(qn("r:id")))
+                    if target is not None:
+                        link.set(qn("r:id"), part.relate_to(target, RT.HYPERLINK, is_external=True))
         template.docx.core_properties.title = f"Resume – {profile.person.name}"
         template.docx.core_properties.author = profile.person.name
         destination.parent.mkdir(parents=True, exist_ok=True)

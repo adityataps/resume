@@ -63,7 +63,7 @@
 
 **Files:** .github/workflows/build.yml, README.md, .gitignore, uv.lock.
 
-- [ ] Add tests/build previews and release-by-tag workflows with separate resume/tool tag namespaces.
-- [ ] Document install/build/edit/template/profile/release workflows and font setup.
-- [ ] Run `uv run ruff check .`, `uv run pytest -q`, `uv build`, and the real resume build; inspect generated PDFs and package contents.
-- [ ] Request one independent code review of the completed implementation, address important findings with regression tests, and leave the local feature branch reviewable.
+- [x] Add tests/build previews and release-by-tag workflows with separate resume/tool tag namespaces.
+- [x] Document install/build/edit/template/profile/release workflows and font setup.
+- [x] Run `uv run ruff check .`, `uv run pytest -q`, `uv build`, and the real resume build; inspect generated PDFs and package contents.
+- [x] Request one independent code review of the completed implementation, address important findings with regression tests, and leave the local feature branch reviewable.

@@ -66,6 +66,13 @@ def test_dates_need_a_title_so_they_cannot_be_silently_dropped(tmp_path):
         load_entries(tmp_path)
 
 
+def test_entries_cannot_be_accidentally_selected_in_two_sections(tmp_path):
+    path = write_profile(tmp_path)
+    path.write_text(path.read_text() + "  - title: Also Experience\n    entries: [engineer]\n")
+    with pytest.raises(ContentError, match="engineer.*Experience.*Also Experience"):
+        load_profile(path)
+
+
 def test_markdown_preserves_inline_tokens_and_block_kinds(tmp_path):
     write_entry(
         tmp_path, body="Plain & readable.\n\n- **Bold and *italic*** [link](https://example.com)"
@@ -84,6 +91,7 @@ def test_markdown_preserves_inline_tokens_and_block_kinds(tmp_path):
         "![alt](photo.png)",
         "<div>HTML</div>",
         "1. Ordered",
+        "| Name | Skill |\n| --- | --- |\n| Example | Python |",
     ],
 )
 def test_unsupported_markdown_fails_without_silently_dropping_content(tmp_path, body):

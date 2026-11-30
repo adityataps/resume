@@ -21,6 +21,8 @@ On macOS, install LibreOffice with `brew install --cask libreoffice`. On Ubuntu,
 
 If LibreOffice is elsewhere, pass `--soffice /path/to/soffice` or set `SOFFICE_BINARY`. Paths containing spaces are supported. To generate Word output while editing without converting it, use `uv run resume build --docx-only`.
 
+A DOCX-only build removes an older PDF with the same output name, so an outdated PDF cannot be mistaken for its companion. Use a separate `--output-dir` if you want to keep an earlier pair while editing.
+
 The default build writes:
 
 ```text
@@ -30,6 +32,8 @@ dist/Resume_Aditya_Tapshalkar.build.json
 ```
 
 The metadata records selected input hashes, output hashes, dependency and renderer versions, Git commit/dirty state, build time, and PDF page count. The PDF is checked for selected text and the profile's page limit before replacing previous successful output. Generated files in `dist/` are ignored by Git.
+
+Builds targeting the same output name use an exclusive lock. Publication failures restore the previous output set. If a process is forcibly terminated, confirm no build is running before removing the reported `.NAME.lock` directory and rebuilding.
 
 ## Edit content
 
@@ -76,7 +80,7 @@ sections:
     entries: [graduate-research]
 ```
 
-Template and content paths resolve relative to the profile file. The output directory resolves relative to the command's working directory; override it with `--output-dir path/to/output`. Remove `max_pages` for a longer resume, or increase its value. Unknown fields, duplicate IDs, and missing references fail before rendering.
+Template and content paths resolve relative to the profile file. The output directory resolves relative to the command's working directory; override it with `--output-dir path/to/output`. Remove `max_pages` for a longer resume, or increase its value. Unknown fields, duplicate IDs/selections, and missing references fail before rendering.
 
 ## Edit the Word template
 
@@ -124,4 +128,4 @@ uv run pytest -q
 uv build
 ```
 
-The integration test runs a real DOCX-to-PDF conversion, verifies two pages, repeated headers, page numbers, links, and aligned bullets. It skips when LibreOffice is unavailable; CI installs the converter before running it explicitly. Unit tests cover content selection, formatting, bad input, conversion failures/timeouts, stale outputs, page overflow, and build metadata.
+Integration tests use controlled sample content to verify page-spanning paragraphs, repeated headers, page numbers, links, and aligned bullets. Both editable profiles are also built as smoke tests. Integration tests skip when LibreOffice is unavailable; CI installs the converter before running them explicitly. Unit tests cover content selection, formatting, bad input, conversion failures/timeouts, stale outputs, publication rollback/locking, page overflow, and build metadata. Tests do not depend on your resume's current wording or a fixed templater version.

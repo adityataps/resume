@@ -8,11 +8,13 @@ import shutil
 import subprocess
 import tempfile
 import unicodedata
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
 
+from docx import Document
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
@@ -92,7 +94,27 @@ def _inspect_pdf(path: Path, profile, entries) -> int:
     try:
         reader = PdfReader(path)
         pages = len(reader.pages)
-        text = "\n".join(page.extract_text() or "" for page in reader.pages)
+        sections = Document(profile.template).sections
+        top = min(section.top_margin.pt if section.top_margin else 72 for section in sections)
+        bottom = min(
+            section.bottom_margin.pt if section.bottom_margin else 72 for section in sections
+        )
+        body = []
+        all_text = []
+        for page in reader.pages:
+            ceiling = float(page.mediabox.top) - top
+
+            def collect(text, user_matrix, text_matrix, font, font_size, ceiling=ceiling):
+                y = (
+                    text_matrix[4] * user_matrix[1]
+                    + text_matrix[5] * user_matrix[3]
+                    + user_matrix[5]
+                )
+                if bottom - 2 <= y <= ceiling + 2:
+                    body.append(text)
+
+            all_text.append(page.extract_text(visitor_text=collect) or "")
+        text = "\n".join(all_text)
     except (OSError, ValueError, PdfReadError) as exc:
         raise BuildError(f"Cannot read generated PDF: {exc}") from exc
     if not pages or not text.strip():
@@ -109,9 +131,15 @@ def _inspect_pdf(path: Path, profile, entries) -> int:
             expected.extend([entry.title, entry.subtitle, entry.dates])
         expected.append(section.title)
     expected.extend([profile.person.name, _plain(parse_inline(profile.person.contact))])
+    # Running headers/footers can interrupt a paragraph that continues on the next page.
+    normalized_body = _normalized("\n".join(body))
     normalized = _normalized(text)
     for value in expected:
-        if value and _normalized(value) not in normalized:
+        if (
+            value
+            and _normalized(value) not in normalized_body
+            and _normalized(value) not in normalized
+        ):
             raise BuildError(f"Generated PDF is missing expected content: {value[:100]}")
     return pages
 
@@ -141,6 +169,64 @@ def _git_state(directory: Path) -> dict:
         return {"commit": None, "dirty": None}
 
 
+@contextmanager
+def _output_lock(directory: Path, name: str):
+    lock = directory / f".{name}.lock"
+    try:
+        lock.mkdir()
+    except FileExistsError as exc:
+        raise BuildError(
+            f"A build is already in progress for {name}. If a process crashed, remove {lock} "
+            "only after confirming no build is running."
+        ) from exc
+    try:
+        yield
+    finally:
+        lock.rmdir()
+
+
+def _publish(artifacts: list[Path], destinations: list[Path], staging: Path) -> None:
+    for destination in destinations:
+        if (destination.exists() or destination.is_symlink()) and not destination.is_file():
+            raise BuildError(f"Output destination is not a regular file: {destination}")
+    backups = staging / "previous"
+    backups.mkdir()
+    previous = {}
+    for destination in destinations:
+        if destination.exists():
+            backup = backups / destination.name
+            shutil.copy2(destination, backup, follow_symlinks=False)
+            previous[destination] = backup
+    new_files = {destinations[0].parent / path.name: path for path in artifacts}
+    changed = []
+    try:
+        for destination in destinations:
+            if destination in new_files:
+                new_files[destination].replace(destination)
+                changed.append(destination)
+            elif destination.exists():
+                # Explicit DOCX-only builds remove an earlier PDF with the same name.
+                destination.unlink()
+                changed.append(destination)
+    except OSError as exc:
+        errors = []
+        for destination in reversed(changed):
+            try:
+                if destination in previous:
+                    previous[destination].replace(destination)
+                else:
+                    destination.unlink(missing_ok=True)
+            except OSError as restore_error:
+                errors.append(str(restore_error))
+        if errors:
+            recovery = Path(tempfile.mkdtemp(prefix="resume-recovery-"))
+            shutil.copytree(backups, recovery, dirs_exist_ok=True, symlinks=True)
+            raise BuildError(
+                f"Publication and rollback failed; recovery files saved in {recovery}"
+            ) from exc
+        raise BuildError(f"Cannot publish outputs; previous files restored: {exc}") from exc
+
+
 def build(
     profile_path: Path, output_dir: Path, *, docx_only: bool = False, soffice: str | None = None
 ) -> BuildResult:
@@ -162,7 +248,10 @@ def build(
         raise BuildError(
             "Output paths would overwrite an input file; choose a different output directory"
         )
-    with tempfile.TemporaryDirectory(prefix=".resume-build-", dir=output_dir) as temporary:
+    with (
+        _output_lock(output_dir, profile.output_name),
+        tempfile.TemporaryDirectory(prefix=".resume-build-", dir=output_dir) as temporary,
+    ):
         staging = Path(temporary)
         staged_docx = staging / docx.name
         render_docx(profile, entries, staged_docx)
@@ -206,8 +295,5 @@ def build(
         }
         staged_metadata = staging / metadata.name
         staged_metadata.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-        # Conversion and validation finish before any previous successful files are replaced.
-        for artifact in artifacts:
-            artifact.replace(output_dir / artifact.name)
-        staged_metadata.replace(metadata)
+        _publish([*artifacts, staged_metadata], [docx, pdf, metadata], staging)
     return BuildResult(docx, None if docx_only else pdf, metadata, pages)

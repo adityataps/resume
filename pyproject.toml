@@ -26,7 +26,7 @@ packages = ["src/resume_templater"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 markers = ["integration: requires an installed LibreOffice converter"]
 
 [tool.ruff]

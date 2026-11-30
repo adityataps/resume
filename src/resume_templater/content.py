@@ -31,7 +31,7 @@ def _unique_mapping(loader, node):
 
 
 _UniqueLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _unique_mapping)
-_MARKDOWN = MarkdownIt("commonmark")
+_MARKDOWN = MarkdownIt("commonmark").enable("table")
 _INLINE_TYPES = {
     "text",
     "strong_open",
@@ -235,6 +235,7 @@ def load_profile(path: Path) -> Profile:
     if not isinstance(raw_sections, list) or not raw_sections:
         raise ContentError("sections must be a nonempty list")
     sections = []
+    selected_ids = {}
     for raw in raw_sections:
         section = _mapping(raw, "section", {"title", "entries", "page_break_before"})
         ids = section.get("entries")
@@ -242,10 +243,18 @@ def load_profile(path: Path) -> Profile:
             raise ContentError("Section entries must be a nonempty list of entry IDs")
         if len(ids) != len(set(ids)):
             raise ContentError("Section entries contain duplicate IDs")
+        title = _string(section, "title")
+        for entry_id in ids:
+            if entry_id in selected_ids:
+                raise ContentError(
+                    f"Entry {entry_id!r} is selected in both "
+                    f"{selected_ids[entry_id]!r} and {title!r}"
+                )
+            selected_ids[entry_id] = title
         page_break = section.get("page_break_before", False)
         if type(page_break) is not bool:
             raise ContentError("page_break_before must be true or false")
-        sections.append(SectionSpec(_string(section, "title"), tuple(ids), page_break))
+        sections.append(SectionSpec(title, tuple(ids), page_break))
     max_pages = data.get("max_pages")
     if max_pages is not None and (type(max_pages) is not int or max_pages < 1):
         raise ContentError("max_pages must be a positive integer")

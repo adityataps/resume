@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from resume_templater import __version__
 from resume_templater.build import BuildError, build
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,7 +62,7 @@ def test_full_build_outputs_paired_files_and_hashes(project, tmp_path):
     assert result.docx.is_file() and result.pdf.is_file()
     metadata = json.loads(result.metadata.read_text())
     assert metadata["pages"] == 1
-    assert metadata["templater_version"] == "0.1.0"
+    assert metadata["templater_version"] == __version__
     assert metadata["libreoffice_version"] == "LibreOffice test"
     assert (
         metadata["outputs"][result.pdf.name] == hashlib.sha256(result.pdf.read_bytes()).hexdigest()
@@ -74,6 +75,64 @@ def test_docx_only_does_not_require_libreoffice(project):
     result = build(profile, root / "dist", docx_only=True, soffice="/does/not/exist")
     assert result.docx.is_file()
     assert result.pdf is None
+
+
+def test_docx_only_removes_the_previous_same_name_pdf(project, tmp_path):
+    root, profile = project
+    previous = build(profile, root / "dist", soffice=fake_converter(tmp_path))
+    result = build(profile, root / "dist", docx_only=True)
+    assert result.docx.is_file()
+    assert not previous.pdf.exists()
+
+
+def test_publication_destination_directory_cannot_replace_successful_outputs(project, tmp_path):
+    root, profile = project
+    output = root / "dist"
+    output.mkdir()
+    (output / "Resume.docx").write_bytes(b"previous DOCX")
+    (output / "Resume.pdf").write_bytes(b"previous PDF")
+    (output / "Resume.build.json").mkdir()
+    with pytest.raises((BuildError, OSError)):
+        build(profile, output, soffice=fake_converter(tmp_path))
+    assert (output / "Resume.docx").read_bytes() == b"previous DOCX"
+    assert (output / "Resume.pdf").read_bytes() == b"previous PDF"
+
+
+def test_publication_rolls_back_if_a_later_file_cannot_be_replaced(project, tmp_path, monkeypatch):
+    root, profile = project
+    output = root / "dist"
+    output.mkdir()
+    original_files = {
+        "Resume.docx": b"old DOCX",
+        "Resume.pdf": b"old PDF",
+        "Resume.build.json": b"old metadata",
+    }
+    for name, content in original_files.items():
+        (output / name).write_bytes(content)
+    original = Path.replace
+
+    def fail_manifest(self, destination):
+        if Path(destination) == output / "Resume.build.json":
+            raise PermissionError("Simulated late publication failure")
+        return original(self, destination)
+
+    monkeypatch.setattr(Path, "replace", fail_manifest)
+    with pytest.raises((BuildError, OSError)):
+        build(profile, output, soffice=fake_converter(tmp_path))
+    for name, content in original_files.items():
+        assert (output / name).read_bytes() == content
+
+
+def test_same_name_build_lock_prevents_competing_writers(project, tmp_path):
+    root, profile = project
+    output = root / "dist"
+    output.mkdir()
+    lock = output / ".Resume.lock"
+    lock.mkdir()
+    with pytest.raises(BuildError, match="already.*progress"):
+        build(profile, output, soffice=fake_converter(tmp_path))
+    assert lock.exists()
+    assert not (output / "Resume.pdf").exists()
 
 
 def test_missing_libreoffice_has_install_guidance(project):
