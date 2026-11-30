@@ -240,6 +240,8 @@ def build(
     pdf = output_dir / f"{profile.output_name}.pdf"
     metadata = output_dir / f"{profile.output_name}.build.json"
     inputs = {profile.path, profile.template}
+    if profile.qr_code is not None:
+        inputs.add(profile.qr_code)
     inputs.update(entry.source for section in sections for entry in section.entries)
     font_dir = profile.template.parent.parent / "assets/fonts"
     if font_dir.is_dir():

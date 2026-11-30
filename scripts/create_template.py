@@ -1,5 +1,6 @@
 """Regenerate the editable Word template; normal builds use the saved DOCX."""
 
+from copy import deepcopy
 from pathlib import Path
 
 from docx import Document
@@ -113,6 +114,15 @@ def create_template(destination: Path):
     field(footer, "NUMPAGES")
     for run in footer.runs:
         run.font.size = Pt(8)
+
+    # Word's separate-first-page switch applies to both header and footer.
+    section.different_first_page_header_footer = True
+    for source, target in [
+        (section.header, section.first_page_header),
+        (section.footer, section.first_page_footer),
+    ]:
+        target._element[:] = [deepcopy(child) for child in source._element]
+    section.first_page_header.paragraphs[0].add_run("{{ qr_code }}")
 
     def control(text):
         document.add_paragraph(text)

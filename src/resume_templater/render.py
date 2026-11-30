@@ -3,14 +3,104 @@
 from pathlib import Path
 from zipfile import BadZipFile
 
+from docx.image.exceptions import (
+    InvalidImageStreamError,
+    UnexpectedEndOfFileError,
+    UnrecognizedImageError,
+)
+from docx.image.image import Image
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.opc.part import XmlPart
+from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docxtpl import DocxTemplate, RichText
+from docx.shared import Inches
+from docxtpl import DocxTemplate, InlineImage, RichText
 from jinja2 import Environment, StrictUndefined, TemplateError
 from lxml.etree import XMLSyntaxError
 
 from .content import ContentError, Entry, Profile, parse_inline, selected_sections
+
+
+def _qr_image(template: DocxTemplate, path: Path) -> InlineImage:
+    try:
+        image = Image.from_file(str(path))
+    except (
+        OSError,
+        UnrecognizedImageError,
+        InvalidImageStreamError,
+        UnexpectedEndOfFileError,
+    ) as exc:
+        raise ContentError(f"Cannot read qr_code image: {path}") from exc
+    if image.px_width != image.px_height:
+        raise ContentError(f"qr_code image must be square, including its white border: {path}")
+    return InlineImage(template, str(path), width=Inches(0.9), height=Inches(0.9))
+
+
+def _position_qr_code(document, image_bytes: bytes) -> None:
+    """Float the QR in page one's header without altering paragraph geometry."""
+    section = document.sections[0]
+    references = section._sectPr.xpath('./w:headerReference[@w:type="first"]')
+    if not section.different_first_page_header_footer or not references:
+        raise ContentError("qr_code requires a separate first-page header")
+    # docxtpl replaces header parts; python-docx's related_parts cache can be stale.
+    header = document.part.rels[references[0].get(qn("r:id"))].target_part
+    matches = []
+    for inline in header.element.xpath(".//wp:inline"):
+        blips = inline.xpath(".//a:blip")
+        if blips and header.rels[blips[0].get(qn("r:embed"))].target_part.blob == image_bytes:
+            matches.append(inline)
+    image_count = 0
+    for part in document.part.package.parts:
+        if isinstance(part, XmlPart):
+            for blip in part.element.iter(qn("a:blip")):
+                relation = part.rels.get(blip.get(qn("r:embed")))
+                if (
+                    relation is not None
+                    and not relation.is_external
+                    and relation.target_part.blob == image_bytes
+                ):
+                    image_count += 1
+    if len(matches) != 1 or image_count != 1:
+        raise ContentError(
+            "qr_code requires exactly one {{ qr_code }} placeholder in a separate first-page header"
+        )
+    inline = matches[0]
+    anchor = OxmlElement("wp:anchor")
+    for name, value in {
+        "distT": "0",
+        "distB": "0",
+        "distL": "0",
+        "distR": "0",
+        "simplePos": "0",
+        "relativeHeight": "251658240",
+        "behindDoc": "0",
+        "locked": "0",
+        "layoutInCell": "1",
+        "allowOverlap": "1",
+    }.items():
+        anchor.set(name, value)
+    position = OxmlElement("wp:simplePos")
+    position.set("x", "0")
+    position.set("y", "0")
+    anchor.append(position)
+    horizontal = OxmlElement("wp:positionH")
+    horizontal.set("relativeFrom", "margin")
+    alignment = OxmlElement("wp:align")
+    alignment.text = "right"
+    horizontal.append(alignment)
+    anchor.append(horizontal)
+    vertical = OxmlElement("wp:positionV")
+    vertical.set("relativeFrom", "page")
+    offset = OxmlElement("wp:posOffset")
+    offset.text = str(Inches(0.2))
+    vertical.append(offset)
+    anchor.append(vertical)
+    for child in list(inline):
+        if child.tag == qn("wp:docPr"):
+            anchor.append(OxmlElement("wp:wrapNone"))
+            child.set("descr", "Portfolio QR code")
+        anchor.append(child)
+    inline.getparent().replace(inline, anchor)
 
 
 def _rich_text(tokens, url_id) -> RichText:
@@ -58,6 +148,7 @@ def render_docx(profile: Profile, entries: dict[str, Entry], destination: Path) 
             return identifier
 
         context = {
+            "qr_code": _qr_image(template, profile.qr_code) if profile.qr_code else "",
             "person": {
                 "name": profile.person.name,
                 "contact": _rich_text(parse_inline(profile.person.contact), url_id),
@@ -86,6 +177,8 @@ def render_docx(profile: Profile, entries: dict[str, Entry], destination: Path) 
             ],
         }
         template.render(context, jinja_env=Environment(undefined=StrictUndefined), autoescape=True)
+        if profile.qr_code is not None:
+            _position_qr_code(template.docx, profile.qr_code.read_bytes())
         for part in template.docx.part.package.parts:
             if isinstance(part, XmlPart):
                 for link in part.element.iter(qn("w:hyperlink")):

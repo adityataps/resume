@@ -91,6 +91,7 @@ class Profile:
     person: Person
     sections: tuple[SectionSpec, ...]
     max_pages: int | None = None
+    qr_code: Path | None = None
 
 
 def _mapping(value, label: str, allowed: set[str]) -> dict:
@@ -221,6 +222,7 @@ def load_profile(path: Path) -> Profile:
             "person",
             "sections",
             "max_pages",
+            "qr_code",
         },
     )
     if type(data.get("schema_version")) is not int or data["schema_version"] != 1:
@@ -258,6 +260,11 @@ def load_profile(path: Path) -> Profile:
     max_pages = data.get("max_pages")
     if max_pages is not None and (type(max_pages) is not int or max_pages < 1):
         raise ContentError("max_pages must be a positive integer")
+    qr_code = None
+    if "qr_code" in data:
+        qr_code = (path.parent / _string(data, "qr_code")).resolve()
+        if not qr_code.is_file():
+            raise ContentError(f"qr_code image does not exist: {qr_code}")
     return Profile(
         path,
         (path.parent / _string(data, "template")).resolve(),
@@ -266,6 +273,7 @@ def load_profile(path: Path) -> Profile:
         Person(_string(person, "name"), contact),
         tuple(sections),
         max_pages,
+        qr_code,
     )
 
 

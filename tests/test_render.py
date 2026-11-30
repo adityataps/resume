@@ -1,11 +1,12 @@
 from pathlib import Path
 from zipfile import ZipFile
 
+import pymupdf
 import pytest
 from docx import Document
 from lxml import etree
 
-from resume_templater.content import load_entries, load_profile, selected_sections
+from resume_templater.content import ContentError, load_entries, load_profile, selected_sections
 from resume_templater.render import render_docx
 from scripts.create_template import create_template
 
@@ -92,6 +93,87 @@ def test_contact_links_can_move_to_body_and_first_page_header(tmp_path):
             for link in links
         ]
         assert "https://example.com/header" in targets
+
+
+def test_qr_code_is_embedded_in_first_header_only(sample_profile, sample_image, tmp_path):
+    sample_profile.write_text(sample_profile.read_text() + "qr_code: sample-qr.png\n")
+    profile = load_profile(sample_profile)
+    output = tmp_path / "with-qr.docx"
+    render_docx(profile, load_entries(profile.content_dir), output)
+    document = Document(output)
+    section = document.sections[0]
+    assert section.different_first_page_header_footer
+    assert not section.header._element.xpath(".//w:drawing")
+    assert not document.element.xpath(".//w:drawing")
+    drawings = section.first_page_header._element.xpath(".//wp:anchor")
+    assert len(drawings) == 1
+    drawing = drawings[0]
+    assert drawing.xpath("./wp:positionH/wp:align")[0].text == "right"
+    assert drawing.xpath("./wp:positionV")[0].get("relativeFrom") == "page"
+    assert drawing.xpath("./wp:wrapNone")
+    image_id = drawing.xpath(".//a:blip")[0].get(
+        "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed"
+    )
+    assert section.first_page_header.part.related_parts[image_id].blob == sample_image.read_bytes()
+    for header in [section.header, section.first_page_header]:
+        assert "Test Person" in header.paragraphs[0].text
+        assert any(rel.target_ref == "https://example.com" for rel in header.part.rels.values())
+    for footer in [section.footer, section.first_page_footer]:
+        assert footer._element.xpath('.//w:fldSimple[@w:instr="PAGE"]')
+        assert footer._element.xpath('.//w:fldSimple[@w:instr="NUMPAGES"]')
+
+
+def test_omitting_qr_code_leaves_no_image(sample_profile, tmp_path):
+    profile = load_profile(sample_profile)
+    output = tmp_path / "without-qr.docx"
+    render_docx(profile, load_entries(profile.content_dir), output)
+    with ZipFile(output) as package:
+        assert not any(name.startswith("word/media/") for name in package.namelist())
+
+
+def test_invalid_qr_image_has_actionable_error(sample_profile, sample_image, tmp_path):
+    sample_image.write_bytes(b"not an image")
+    sample_profile.write_text(sample_profile.read_text() + "qr_code: sample-qr.png\n")
+    profile = load_profile(sample_profile)
+    with pytest.raises(ContentError, match="qr_code"):
+        render_docx(profile, load_entries(profile.content_dir), tmp_path / "bad.docx")
+
+
+def test_non_square_qr_image_is_rejected(sample_profile, sample_image, tmp_path):
+    image = pymupdf.Pixmap(pymupdf.csRGB, (0, 0, 20, 40), False)
+    image.clear_with(0)
+    image.save(sample_image)
+    sample_profile.write_text(sample_profile.read_text() + "qr_code: sample-qr.png\n")
+    profile = load_profile(sample_profile)
+    with pytest.raises(ContentError, match="qr_code.*square"):
+        render_docx(profile, load_entries(profile.content_dir), tmp_path / "bad.docx")
+
+
+def test_missing_qr_placeholder_does_not_silently_omit_image(
+    sample_profile, sample_image, tmp_path
+):
+    sample_profile.write_text(sample_profile.read_text() + "qr_code: sample-qr.png\n")
+    profile = load_profile(sample_profile)
+    template = Document(profile.template)
+    for paragraph in template.sections[0].first_page_header.paragraphs:
+        for run in paragraph.runs:
+            if "{{ qr_code }}" in run.text:
+                run.text = ""
+    template.save(profile.template)
+    with pytest.raises(ContentError, match="qr_code.*placeholder"):
+        render_docx(profile, load_entries(profile.content_dir), tmp_path / "missing.docx")
+
+
+def test_qr_placeholder_cannot_also_appear_in_repeating_header(
+    sample_profile, sample_image, tmp_path
+):
+    sample_profile.write_text(sample_profile.read_text() + "qr_code: sample-qr.png\n")
+    profile = load_profile(sample_profile)
+    template = Document(profile.template)
+    template.sections[0].header.paragraphs[0].add_run("{{ qr_code }}")
+    template.save(profile.template)
+    with pytest.raises(ContentError, match="qr_code.*exactly one"):
+        render_docx(profile, load_entries(profile.content_dir), tmp_path / "duplicate.docx")
 
 
 @pytest.mark.parametrize("profile_name", ["default", "full"])

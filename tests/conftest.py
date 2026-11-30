@@ -2,10 +2,20 @@
 
 from pathlib import Path
 
+import pymupdf
 import pytest
 import yaml
 
 from scripts.create_template import create_template
+
+
+@pytest.fixture
+def sample_image(tmp_path: Path) -> Path:
+    image = pymupdf.Pixmap(pymupdf.csRGB, (0, 0, 20, 20), False)
+    image.clear_with(0)
+    path = tmp_path / "sample-qr.png"
+    image.save(path)
+    return path
 
 
 @pytest.fixture

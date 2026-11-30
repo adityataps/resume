@@ -38,6 +38,18 @@ def test_profile_paths_are_relative_to_profile(tmp_path):
     assert profile.output_name == "My_Resume"
 
 
+def test_qr_code_is_optional_and_resolves_relative_to_profile(tmp_path, sample_image):
+    assert load_profile(write_profile(tmp_path)).qr_code is None
+    profile = load_profile(write_profile(tmp_path, extra="qr_code: ../sample-qr.png\n"))
+    assert profile.qr_code == sample_image
+
+
+@pytest.mark.parametrize("value", ["missing.png", "true", "[]", "''"])
+def test_invalid_qr_code_path_is_actionable(tmp_path, value):
+    with pytest.raises(ContentError, match="qr_code"):
+        load_profile(write_profile(tmp_path, extra=f"qr_code: {value}\n"))
+
+
 def test_selection_preserves_order_and_omits_unselected_entries(tmp_path):
     content = tmp_path / "content"
     for name in ["first", "second", "unused"]:

@@ -86,6 +86,12 @@ sections:
 
 Template and content paths resolve relative to the profile file. The output directory resolves relative to the command's working directory; override it with `--output-dir path/to/output`. Remove `max_pages` for a longer resume, or increase its value. Unknown fields, duplicate IDs/selections, and missing references fail before rendering.
 
+### Optional portfolio QR code
+
+Both supplied profiles include `qr_code: ../assets/website-qr.png`, the original custom website QR image. Remove that line to build without it. Like other input paths, the image path resolves relative to the profile; its hash is recorded in build metadata.
+
+The stock template places the square image at 0.9 inches in the top right of the first page only, preserving its white border. Later pages retain the normal header, and the visible website link remains available. Use a square image with a clear four-module white border, and scan the final PDF and an actual-size print when replacing it.
+
 ## Edit the Word template
 
 Open `templates/classic.docx` in Word or LibreOffice. The template controls US Letter page size, margins, repeating headers, page numbers, section rules, entry/date alignment, bullets, and spacing.
@@ -98,6 +104,8 @@ Modify the named styles to change appearance:
 - `Resume Body Text` and `Resume Code`: character styles used for Markdown content.
 
 Keep Jinja placeholders and control tags intact. `{%p ... %}` control tags occupy their own paragraphs and are removed during rendering. Unknown template variables fail instead of becoming blank text. This uses [docxtpl's Word template syntax](https://docxtpl.readthedocs.io/en/latest/).
+
+The first-page header includes `{{ qr_code }}` beside the name; the renderer positions that drawing outside the text flow. Keep exactly one copy in the separate first-page header when using a QR-enabled profile. Word's separate-first-page setting also affects the footer, so the template includes page-number fields in both footers.
 
 `uv run python scripts/create_template.py` regenerates the original template and **replaces edits to it**. Normal resume builds only read the template.
 

@@ -77,6 +77,15 @@ def test_docx_only_does_not_require_libreoffice(project):
     assert result.pdf is None
 
 
+def test_qr_code_is_recorded_as_a_hashed_input(sample_profile, sample_image, tmp_path):
+    sample_profile.write_text(sample_profile.read_text() + "qr_code: sample-qr.png\n")
+    result = build(sample_profile, tmp_path / "output", docx_only=True)
+    metadata = json.loads(result.metadata.read_text())
+    assert (
+        metadata["inputs"]["sample-qr.png"] == hashlib.sha256(sample_image.read_bytes()).hexdigest()
+    )
+
+
 def test_docx_only_removes_the_previous_same_name_pdf(project, tmp_path):
     root, profile = project
     previous = build(profile, root / "dist", soffice=fake_converter(tmp_path))

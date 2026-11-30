@@ -34,6 +34,36 @@ def test_real_document_has_aligned_bullets_repeating_header_and_two_pages(tmp_pa
 
 @pytest.mark.integration
 @pytest.mark.skipif(OFFICE is None, reason="LibreOffice is not installed")
+def test_qr_code_only_appears_at_top_right_of_first_pdf_page(
+    tmp_path, sample_profile, sample_image
+):
+    before = build(sample_profile, tmp_path / "before", soffice=OFFICE)
+    sample_profile.write_text(sample_profile.read_text() + "qr_code: sample-qr.png\n")
+    after = build(sample_profile, tmp_path / "after", soffice=OFFICE)
+    with pymupdf.open(before.pdf) as original, pymupdf.open(after.pdf) as document:
+        assert len(document) == 2
+        for index, page in enumerate(document):
+            assert page.get_text() == original[index].get_text()
+            assert page.get_text("words") == original[index].get_text("words")
+            assert [(link["uri"], link["from"]) for link in page.get_links()] == [
+                (link["uri"], link["from"]) for link in original[index].get_links()
+            ]
+            assert page.search_for(f"Page {index + 1} of 2")
+            images = page.get_image_info()
+            if index == 0:
+                assert len(images) == 1
+                box = pymupdf.Rect(images[0]["bbox"])
+                assert 500 < box.x0 < 520 and 570 < box.x1 < 580
+                assert 10 < box.y0 < 25 and box.y1 < 80
+                assert abs(box.width - 64.8) < 1
+                for block in page.get_text("blocks"):
+                    assert not box.intersects(pymupdf.Rect(block[:4]))
+            else:
+                assert images == []
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(OFFICE is None, reason="LibreOffice is not installed")
 @pytest.mark.parametrize("profile_name", ["default", "full"])
 def test_real_editable_profiles_build(tmp_path, profile_name):
     result = build(ROOT / f"profiles/{profile_name}.yaml", tmp_path, soffice=OFFICE)

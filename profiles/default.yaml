@@ -3,6 +3,7 @@ template: ../templates/classic.docx
 content_dir: ../content
 output_name: Resume_Aditya_Tapshalkar
 max_pages: 2
+qr_code: ../assets/website-qr.png
 person:
   name: Aditya Tapshalkar
   contact: '[aditya.tapshalkar.com](https://aditya.tapshalkar.com) | [aditya@tapshalkar.com](mailto:aditya@tapshalkar.com)
