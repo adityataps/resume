@@ -1,5 +1,7 @@
 # Resume templater
 
+[![Resume build](https://github.com/adityataps/resume/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/adityataps/resume/actions/workflows/build.yml)
+
 Maintain resume content in Markdown and generate an editable Word document plus a PDF from one template. Python fills the Word template; LibreOffice converts that exact document to PDF.
 
 ## Try it
