@@ -108,7 +108,7 @@ The template uses [Carlito](assets/fonts/README.md), with its OFL license includ
 The workflow in `.github/workflows/build.yml` runs lint, tests, real PDF rendering checks, both resume builds, and Python package builds. Successful runs provide two downloads in their summary and Artifacts section:
 
 - `resumes-2026-11-30T184530Z-abcdef12.zip`: both profiles' DOCX/PDF files and build metadata.
-- `resume-templater-v0.2.0-2026-11-30T184530Z-abcdef12.zip`: the current version's wheel and source archive.
+- `resume-templater-v0.2.1-2026-11-30T184530Z-abcdef12.zip`: the current version's wheel and source archive.
 
 Names use the build's UTC timestamp and short commit hash; the tool ZIP also includes the package version. Each ZIP contains its files directly plus `BUILD_INFO.json` with source revision and file hashes. The uploaded file is the ZIP itself, so downloads have no extra ZIP wrapper. Actions downloads expire according to the repository's artifact retention policy.
 
@@ -127,13 +127,13 @@ Only the templater has tagged GitHub releases. Resume updates use build artifact
 
 ```sh
 # After the desired source is committed and pushed to main:
-git tag -a templater/v0.2.0 -m "Resume templater v0.2.0"
-git push origin templater/v0.2.0
+git tag -a templater/v0.2.1 -m "Resume templater v0.2.1"
+git push origin templater/v0.2.1
 ```
 
 The tag push runs validation, builds the downloads, and creates a release containing the templater ZIP plus its wheel and source archive as separate assets. Find it under the repository's [Releases](https://github.com/adityataps/resume/releases). Do not create the release manually first: the tag workflow creates it after the build succeeds.
 
-The tag must match the version in `pyproject.toml`. For the next version, update that field, run `uv sync` to refresh `uv.lock`, commit/push, and tag the matching version (for example `templater/v0.2.1`). Use patch versions for fixes, minor versions for added functionality, and a major version for incompatible changes. Editing resume content does not require a tool version bump. Existing published releases are not silently overwritten by reruns; use a new version for a new release. Local builds do not publish anything.
+The tag must match the version in `pyproject.toml`. For the next version, update that field, run `uv sync` to refresh `uv.lock`, commit/push, and tag the matching version (for example `templater/v0.2.2`). Use patch versions for fixes, minor versions for added functionality, and a major version for incompatible changes. Editing resume content does not require a tool version bump. Existing published releases are not silently overwritten by reruns; use a new version for a new release. Local builds do not publish anything.
 
 The Python wheel contains the CLI; use it with a checkout or your own content/profile/template files. The source archive also includes this project's examples, template, and bundled fonts.
 
