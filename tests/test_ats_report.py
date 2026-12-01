@@ -196,6 +196,46 @@ def test_comment_includes_parsed_fields_and_raw_text_in_safe_code_blocks():
     assert "https://github.com/ats" in comment
 
 
+@pytest.mark.parametrize("success", [True, False])
+def test_comment_links_both_built_pdfs_even_when_parsing_fails(success):
+    report = {
+        "success": success,
+        "files": [],
+        "pdfs": {
+            "default": "https://github.com/owner/resume/actions/runs/123/artifacts/901",
+            "full": "https://github.com/owner/resume/actions/runs/123/artifacts/902",
+        },
+    }
+    comment = ats_report.render_comment(
+        report,
+        "https://github.com/owner/resume/actions/runs/123",
+        "https://github.com/ats",
+    )
+    assert (
+        "[Default resume PDF](https://github.com/owner/resume/actions/runs/123/artifacts/901)"
+        in comment
+    )
+    assert (
+        "[Full resume PDF](https://github.com/owner/resume/actions/runs/123/artifacts/902)"
+        in comment
+    )
+    assert "14 days" in comment
+
+
+def test_pdf_links_from_another_build_cannot_be_published_in_this_preview():
+    report = {
+        "success": True,
+        "files": [],
+        "pdfs": {"default": "https://github.com/owner/resume/actions/runs/124/artifacts/901"},
+    }
+    with pytest.raises(ValueError, match="this resume build"):
+        ats_report.render_comment(
+            report,
+            "https://github.com/owner/resume/actions/runs/123",
+            "https://github.com/ats",
+        )
+
+
 def test_long_unicode_output_and_backticks_cannot_overflow_or_escape_the_comment():
     response = parsed(text="```\n</details>\n@someone\n" + "履歴" * 40_000)
     report = {

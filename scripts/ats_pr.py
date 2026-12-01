@@ -115,11 +115,12 @@ def _select(repository: str) -> None:
         return
     started = datetime.fromisoformat(run["run_started_at"])
     completed = datetime.fromisoformat(run["updated_at"])
+    all_artifacts = _pages(
+        f"repos/{repository}/actions/runs/{run['id']}/artifacts", key="artifacts"
+    )
     artifacts = [
         item
-        for item in _pages(
-            f"repos/{repository}/actions/runs/{run['id']}/artifacts", key="artifacts"
-        )
+        for item in all_artifacts
         if not item["expired"]
         and re.fullmatch(r"resumes-\d{4}-\d{2}-\d{2}T\d{6}Z-[0-9a-f]{8}\.zip", item["name"])
         and started <= datetime.fromisoformat(item["created_at"]) <= completed
@@ -133,6 +134,22 @@ def _select(repository: str) -> None:
         "head_sha": run["head_sha"],
         "artifact_name": artifacts[0]["name"],
     }
+    for role in ["default", "full"]:
+        filename = f"{role}-{run['id']}-{run.get('run_attempt', 1)}.pdf"
+        pdfs = [
+            item
+            for item in all_artifacts
+            if item["name"] == filename
+            and not item["expired"]
+            and started <= datetime.fromisoformat(item["created_at"]) <= completed
+        ]
+        if not pdfs:
+            continue  # Builds from before standalone uploads still have valid ATS results.
+        if len(pdfs) != 1 or type(pdfs[0].get("id")) is not int or pdfs[0]["id"] <= 0:
+            raise ValueError("Invalid or ambiguous PDF artifact ID")
+        outputs[f"{role}_pdf_url"] = (
+            f"https://github.com/{repository}/actions/runs/{run['id']}/artifacts/{pdfs[0]['id']}"
+        )
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
         for name, value in outputs.items():
             output.write(f"{name}={value}\n")
@@ -163,6 +180,11 @@ def main() -> None:
         ):
             raise ValueError("Invalid ATS comment context")
         report = json.loads(args.report.read_text(encoding="utf-8"))
+        report["pdfs"] = {
+            role: url
+            for role in ["default", "full"]
+            if (url := os.environ.get(f"ATS_{role.upper()}_PDF_URL"))
+        }
         prefix = f"https://github.com/{repository}/actions/runs/"
         posted = publish_comment(
             pr_number,

@@ -79,6 +79,31 @@ jobs:
           path: dist/archives/${{ steps.package.outputs.templater_archive }}
           archive: false
           if-no-files-found: error
+      - name: Stage standalone PDF previews for the PR
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          DEFAULT_PDF: ${{ steps.package.outputs.default_pdf }}
+          FULL_PDF: ${{ steps.package.outputs.full_pdf }}
+        run: |
+          mkdir -p dist/previews
+          cp "dist/$DEFAULT_PDF" "dist/previews/default-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.pdf"
+          cp "dist/$FULL_PDF" "dist/previews/full-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.pdf"
+      - name: Upload default resume PDF
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/previews/default-${{ github.run_id }}-${{ github.run_attempt }}.pdf
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload full resume PDF
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/previews/full-${{ github.run_id }}-${{ github.run_attempt }}.pdf
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
       - name: Link downloads in the run summary
         env:
           RESUME_URL: ${{ steps.upload_resumes.outputs.artifact-url }}
