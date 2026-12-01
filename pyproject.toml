@@ -19,7 +19,7 @@ dependencies = [
 resume = "resume_templater.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8,<10", "ruff>=0.14,<0.15", "pymupdf>=1.26,<2"]
+dev = ["pytest>=8,<10", "ruff>=0.14,<0.15", "pymupdf>=1.26,<3"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/resume_templater"]
