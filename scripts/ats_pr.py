@@ -18,11 +18,17 @@ def _api(path: str, *, method: str = "GET", body: dict | None = None):
     result = subprocess.run(
         command,
         input=json.dumps(body) if body is not None else None,
-        check=True,
+        check=False,
         capture_output=True,
         text=True,
         timeout=60,
     )
+    if result.returncode != 0:
+        # gh writes the GitHub API error (e.g. "Resource not accessible by integration (HTTP 403)")
+        # to stderr; surface it so CI logs explain the failure.
+        raise subprocess.CalledProcessError(
+            result.returncode, command, result.stdout, result.stderr
+        )
     return json.loads(result.stdout) if result.stdout.strip() else None
 
 
@@ -173,6 +179,9 @@ def main() -> None:
         )
         if posted and not report["success"]:
             parser.exit(1, "ATS parsing needs attention; see the PR comment and JSON artifact.\n")
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or "").strip()[:1_000]
+        parser.exit(1, f"error: {exc}\n{detail}\n" if detail else f"error: {exc}\n")
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"error: {exc}\n")
 

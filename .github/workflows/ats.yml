@@ -75,8 +75,9 @@ jobs:
     permissions:
       contents: read
       actions: read
-      pull-requests: read
-      issues: write
+      # PR conversation comments are created/deleted through the issues API, but GitHub checks
+      # the pull-requests permission when the issue number is a pull request.
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
