@@ -118,6 +118,8 @@ def test_upload_uses_the_v4_multipart_contract_and_content_based_id(monkeypatch)
         assert request.full_url == "https://hirelayer.co/api/v4/resumes/parse"
         assert request.get_method() == "POST"
         assert request.get_header("X-api-key") == "test-key"
+        # Cloudflare blocks urllib's default agent before the request reaches HireLayer.
+        assert not request.get_header("User-agent", "Python-urllib").startswith("Python-urllib")
         assert timeout >= 150
         assert request.get_header("Content-type").startswith("multipart/form-data; boundary=")
         assert b'name="file"; filename="Default.pdf"' in request.data
