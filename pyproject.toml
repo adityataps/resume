@@ -12,7 +12,7 @@ dependencies = [
   "docxtpl>=0.20.2,<0.21",
   "markdown-it-py>=4,<5",
   "PyYAML>=6,<7",
-  "pypdf>=6,<7",
+  "pypdf>=6,<8",
 ]
 
 [project.scripts]
