@@ -1,6 +1,7 @@
 import copy
 import json
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -304,3 +305,45 @@ def test_comment_cli_fails_the_check_after_publishing_a_provider_error(
     assert failure.value.code == 1
     assert "quota exhausted" in github["comments"][-1]["body"]
     assert f"https://github.com/{REPO}/actions/runs/123" in github["comments"][-1]["body"]
+
+
+def test_api_errors_carry_gh_stderr(monkeypatch):
+    def run(command, **kwargs):
+        return subprocess.CompletedProcess(command, 1, "", "Resource not accessible (HTTP 403)\n")
+
+    monkeypatch.setattr(ats_pr.subprocess, "run", run)
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        ats_pr._api("repos/owner/resume/issues/42/comments", method="POST", body={"body": "x"})
+    assert "HTTP 403" in error.value.stderr
+
+
+def test_comment_cli_prints_gh_error_details(github, tmp_path, monkeypatch, capsys):
+    real_error = subprocess.CalledProcessError(1, ["gh", "api"], "", "Resource not accessible\n")
+
+    def api(path, *, method="GET", body=None):
+        if method == "POST":
+            raise real_error
+        return [] if "/comments?" in path else copy.deepcopy(github["pr"])
+
+    monkeypatch.setattr(ats_pr, "_api", api)
+    report_path = tmp_path / "report.json"
+    report_path.write_text(json.dumps({"success": True, "files": []}))
+    for name, value in {
+        "GH_REPO": REPO,
+        "ATS_PR_NUMBER": "42",
+        "ATS_HEAD_SHA": SHA,
+        "ATS_BUILD_RUN_ID": "123",
+        "GITHUB_RUN_ID": "456",
+    }.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr("sys.argv", ["ats_pr", "comment", "--report", str(report_path)])
+    with pytest.raises(SystemExit) as exit_info:
+        ats_pr.main()
+    assert exit_info.value.code == 1
+    assert "Resource not accessible" in capsys.readouterr().err
+
+
+def test_comment_job_can_write_pull_request_comments():
+    workflow = (Path(__file__).parents[1] / ".github/workflows/ats.yml").read_text()
+    comment_job = workflow.split("\n  comment:\n", 1)[1]
+    assert "pull-requests: write" in comment_job
