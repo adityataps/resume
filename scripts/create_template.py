@@ -101,7 +101,7 @@ def create_template(destination: Path):
     header.alignment = WD_ALIGN_PARAGRAPH.LEFT
     header.paragraph_format.space_after = Pt(4)
     name = header.add_run("{{ person.name }}")
-    name.font.name, name.font.size, name.font.bold = "Carlito", Pt(22), True
+    name.font.name, name.font.size, name.font.bold = "Carlito", Pt(28), True
     name.font.small_caps = True
     contact = section.header.add_paragraph("{{r person.contact }}")
     contact.alignment = WD_ALIGN_PARAGRAPH.LEFT

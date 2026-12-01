@@ -5,4 +5,4 @@ subtitle: Eightfold.ai | Santa Clara, CA
 dates: May 2022 – December 2023
 ---
 
-- Built asynchronous job-listing pipelines with Airflow, Solr, and Flask, **reducing synchronous memory usage by 98.8% and API response latency by 85%**.
+- Developed full-stack features across talent experience and acquisition sites for customers including Kroger, Starbucks, and Siemens. Reduced synchronous memory usage **by 98.8%** and API latency **by 85%** through asynchronous job-listing pipelines.
