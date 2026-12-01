@@ -21,7 +21,7 @@ def create_template(destination: Path):
     document = Document()
     section = document.sections[0]
     section.page_width, section.page_height = Inches(8.5), Inches(11)
-    section.top_margin, section.bottom_margin = Inches(1.1), Inches(0.5)
+    section.top_margin, section.bottom_margin = Inches(1.3), Inches(0.5)
     section.left_margin = section.right_margin = Inches(0.5)
     section.header_distance, section.footer_distance = Inches(0.4), Inches(0.25)
 
@@ -54,10 +54,10 @@ def create_template(destination: Path):
     page_heading = style("Resume Section New Page", size=12, bold=True, keep=True)
     page_heading.base_style = heading
     page_heading.paragraph_format.page_break_before = True
-    style("Resume Role", bold=True, before=6, keep=True)
+    style("Resume Role", bold=True, before=9, keep=True)
     style("Resume Subtitle", bold=True, italic=True, keep=True)
     style("Resume Paragraph", before=3)
-    bullet = style("Resume Bullet", before=3)
+    bullet = style("Resume Bullet", before=4)
     bullet.paragraph_format.left_indent = Inches(0.25)
     bullet.paragraph_format.first_line_indent = Inches(-0.25)
     bullet.paragraph_format.tab_stops.add_tab_stop(Inches(0.25))

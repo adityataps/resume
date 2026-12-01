@@ -1,5 +1,6 @@
 """Render parsed content into an editable Word template."""
 
+from copy import deepcopy
 from pathlib import Path
 from zipfile import BadZipFile
 
@@ -37,7 +38,7 @@ def _qr_image(template: DocxTemplate, path: Path) -> InlineImage:
 
 
 def _position_qr_code(document, image_bytes: bytes) -> None:
-    """Outline and float the QR in page one's header without altering paragraph geometry."""
+    """Outline and float the QR in both headers without altering paragraph geometry."""
     section = document.sections[0]
     references = section._sectPr.xpath('./w:headerReference[@w:type="first"]')
     if not section.different_first_page_header_footer or not references:
@@ -109,6 +110,32 @@ def _position_qr_code(document, image_bytes: bytes) -> None:
             child.set("descr", "Portfolio QR code")
         anchor.append(child)
     inline.getparent().replace(inline, anchor)
+
+    references = section._sectPr.xpath('./w:headerReference[@w:type="default"]')
+    repeating_header = (
+        document.part.rels[references[0].get(qn("r:id"))].target_part
+        if references
+        else section.header.part
+    )
+    repeated = deepcopy(anchor)
+    blip = repeated.xpath(".//a:blip")[0]
+    image_part = header.rels[blip.get(qn("r:embed"))].target_part
+    blip.set(qn("r:embed"), repeating_header.relate_to(image_part, RT.IMAGE))
+    drawing_id = (
+        max(
+            int(element.get("id"))
+            for part in document.part.package.parts
+            if isinstance(part, XmlPart)
+            for element in part.element.iter(qn("wp:docPr"))
+        )
+        + 1
+    )
+    repeated.xpath("./wp:docPr")[0].set("id", str(drawing_id))
+    drawing = OxmlElement("w:drawing")
+    drawing.append(repeated)
+    run = OxmlElement("w:r")
+    run.append(drawing)
+    repeating_header.element.xpath("./w:p")[0].append(run)
 
 
 def _rich_text(tokens, url_id) -> RichText:

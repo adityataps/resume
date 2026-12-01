@@ -59,7 +59,7 @@ IDs must be unique lowercase words separated by hyphens. `title`, `subtitle`, an
 
 Supported body Markdown: paragraphs, flat unordered lists, **bold**, *italic*, nested bold/italic emphasis, inline code, links, and line breaks. Headings, tables, images, HTML, ordered lists, and nested lists are deliberately rejected with a readable error. Section headings come from the profile.
 
-The initial content was imported from the current Word resume. The default profile follows the August 2026 PDF's selection; `full.yaml` selects the alternate experience descriptions, expanded skills, and additional projects retained in the Word source. Original files in Documents were not changed. Professional wording was preserved; typography uses Carlito and education/certification dates use the template's common entry layout.
+The initial content was imported from the Word resume. The default profile places the summary, professional experience, and focused technical skills on page one; research, education, certifications, and recent AI/platform projects occupy page two. `full.yaml` retains alternate experience descriptions, expanded skills, and additional projects. Original files in Documents were not changed. Typography uses Carlito and education/certification dates use the template's common entry layout.
 
 ## Tailor a resume with a profile
 
@@ -90,7 +90,7 @@ Template and content paths resolve relative to the profile file. The output dire
 
 Both supplied profiles include `qr_code: ../assets/website-qr.png`, the original custom website QR image. Remove that line to build without it. Like other input paths, the image path resolves relative to the profile; its hash is recorded in build metadata.
 
-The stock template places the square image at 0.9 inches on the right of the first-page header, preserving its white border and adding a 0.75-point black outline. The name and contact details align with the left edge of the section headings; the QR sits beside them, 0.35 inches from the top of the page. Later pages retain the text header, and the visible website link remains available. Use a square image with a clear four-module white border, and scan the final PDF and an actual-size print when replacing it.
+The renderer places the square image at 0.9 inches on the right of every page's header, preserving its white border and adding a 0.75-point black outline. The name and contact details align with the left edge of the section headings; the QR sits beside them, 0.35 inches from the top of the page. A 1.3-inch top margin keeps continuation text below the QR. The visible website link remains available. Use a square image with a clear four-module white border, and scan the final PDF and an actual-size print when replacing it.
 
 ## Edit the Word template
 
@@ -105,7 +105,7 @@ Modify the named styles to change appearance:
 
 Keep Jinja placeholders and control tags intact. `{%p ... %}` control tags occupy their own paragraphs and are removed during rendering. Unknown template variables fail instead of becoming blank text. This uses [docxtpl's Word template syntax](https://docxtpl.readthedocs.io/en/latest/).
 
-The first-page header includes `{{ qr_code }}` beside the name; the renderer positions that drawing outside the text flow. Keep exactly one copy in the separate first-page header when using a QR-enabled profile. Word's separate-first-page setting also affects the footer, so the template includes page-number fields in both footers.
+The first-page header includes `{{ qr_code }}` beside the name; the renderer positions that drawing outside the text flow and copies it into the repeating header with its own image relationship. Keep exactly one placeholder in the separate first-page header when using a QR-enabled profile. Word's separate-first-page setting also affects the footer, so the template includes page-number fields in both footers.
 
 `uv run python scripts/create_template.py` regenerates the original template and **replaces edits to it**. Normal resume builds only read the template.
 

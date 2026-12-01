@@ -95,7 +95,7 @@ def test_contact_links_can_move_to_body_and_first_page_header(tmp_path):
         assert "https://example.com/header" in targets
 
 
-def test_qr_code_is_embedded_in_first_header_only(sample_profile, sample_image, tmp_path):
+def test_qr_code_is_embedded_in_first_and_repeating_headers(sample_profile, sample_image, tmp_path):
     sample_profile.write_text(sample_profile.read_text() + "qr_code: sample-qr.png\n")
     profile = load_profile(sample_profile)
     output = tmp_path / "with-qr.docx"
@@ -103,21 +103,23 @@ def test_qr_code_is_embedded_in_first_header_only(sample_profile, sample_image, 
     document = Document(output)
     section = document.sections[0]
     assert section.different_first_page_header_footer
-    assert not section.header._element.xpath(".//w:drawing")
     assert not document.element.xpath(".//w:drawing")
-    drawings = section.first_page_header._element.xpath(".//wp:anchor")
-    assert len(drawings) == 1
-    drawing = drawings[0]
-    assert drawing.xpath("./wp:positionH/wp:align")[0].text == "right"
-    assert drawing.xpath("./wp:positionV")[0].get("relativeFrom") == "page"
-    assert drawing.xpath("./wp:wrapNone")
-    image_id = drawing.xpath(".//a:blip")[0].get(
-        "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed"
-    )
-    assert section.first_page_header.part.related_parts[image_id].blob == sample_image.read_bytes()
+    drawing_ids = []
     for header in [section.header, section.first_page_header]:
+        drawings = header._element.xpath(".//wp:anchor")
+        assert len(drawings) == 1
+        drawing = drawings[0]
+        assert drawing.xpath("./wp:positionH/wp:align")[0].text == "right"
+        assert drawing.xpath("./wp:positionV")[0].get("relativeFrom") == "page"
+        assert drawing.xpath("./wp:wrapNone")
+        drawing_ids.append(drawing.xpath("./wp:docPr")[0].get("id"))
+        image_id = drawing.xpath(".//a:blip")[0].get(
+            "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed"
+        )
+        assert header.part.related_parts[image_id].blob == sample_image.read_bytes()
         assert "Test Person" in header.paragraphs[0].text
         assert any(rel.target_ref == "https://example.com" for rel in header.part.rels.values())
+    assert len(set(drawing_ids)) == 2
     for footer in [section.footer, section.first_page_footer]:
         assert footer._element.xpath('.//w:fldSimple[@w:instr="PAGE"]')
         assert footer._element.xpath('.//w:fldSimple[@w:instr="NUMPAGES"]')

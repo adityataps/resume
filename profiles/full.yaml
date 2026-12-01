@@ -31,7 +31,6 @@ sections:
   entries:
   - gcp-certification
   - aws-certification
-  - deep-learning-certification
 - title: Technical Skills
   entries:
   - technical-skills-expanded
@@ -42,6 +41,7 @@ sections:
   - kerasblocks
   - unmasker
   - clanker-gauntlet
+  - local-llm-benchmark
   - agentic-smart-search
   - cancer-qol
   - ad-gcn

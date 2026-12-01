@@ -2,4 +2,4 @@
 id: homelab
 ---
 
-- **HomeLab**: Self-hosted homelab running Proxmox VE, Unraid NAS, and GPU-accelerated AI experiments
+- **[HomeLab](https://github.com/adityataps/homelab-caddy)**: Operate **40+ LXC services** on Proxmox with Unraid storage, GPU-accelerated inference, Authentik SSO, and Prometheus/Grafana monitoring. Maintain version-controlled Caddy configuration and automated backups for a self-hosted application platform.

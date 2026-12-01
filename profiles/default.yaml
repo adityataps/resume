@@ -18,6 +18,9 @@ sections:
   - global-payments
   - apptega
   - eightfold
+- title: Technical Skills
+  entries:
+  - technical-skills
 - title: Research Experience
   entries:
   - graduate-research
@@ -33,12 +36,8 @@ sections:
   entries:
   - gcp-certification
   - aws-certification
-  - deep-learning-certification
-- title: Technical Skills
-  entries:
-  - technical-skills
 - title: Projects
   entries:
   - homelab
-  - kerasblocks
-  - unmasker
+  - clanker-gauntlet
+  - local-llm-benchmark
