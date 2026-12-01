@@ -1,0 +1,97 @@
+name: ATS resume preview
+
+on:
+  workflow_run:
+    workflows: ["Resume build"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ats-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  parse:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      pr_number: ${{ steps.select.outputs.pr_number }}
+      head_sha: ${{ steps.select.outputs.head_sha }}
+      report_id: ${{ steps.report.outputs.artifact-id }}
+    steps:
+      # Only trusted default-branch code may run with the provider credential.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Select a current non-Dependabot PR and its built artifacts
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 -m scripts.ats_pr select
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.select.outputs.pr_number != ''
+        with:
+          name: ${{ steps.select.outputs.artifact_name }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ats-input
+          skip-decompress: true
+      - name: Parse both profiles and formats with HireLayer
+        if: steps.select.outputs.pr_number != ''
+        env:
+          HIRELAYER_API_KEY: ${{ secrets.HIRELAYER_API_KEY }}
+          RESUME_ARCHIVE: ${{ steps.select.outputs.artifact_name }}
+        run: >-
+          python3 -m scripts.ats_report
+          --archive "$RUNNER_TEMP/ats-input/$RESUME_ARCHIVE"
+          --output "$RUNNER_TEMP/ats-output/report.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.select.outputs.pr_number != ''
+        id: report
+        with:
+          name: ats-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ats-output/report.json
+          if-no-files-found: error
+          retention-days: 14
+
+  comment:
+    needs: parse
+    if: needs.parse.outputs.pr_number != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.parse.outputs.report_id }}
+          path: ${{ runner.temp }}/ats-results
+          merge-multiple: true
+      - name: Replace earlier ATS comments with this parse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ATS_PR_NUMBER: ${{ needs.parse.outputs.pr_number }}
+          ATS_HEAD_SHA: ${{ needs.parse.outputs.head_sha }}
+          ATS_BUILD_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: python3 -m scripts.ats_pr comment --report "$RUNNER_TEMP/ats-results/report.json"

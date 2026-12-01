@@ -145,6 +145,53 @@ The tag must match the version in `pyproject.toml`. For the next version, update
 
 The Python wheel contains the CLI; use it with a checkout or your own content/profile/template files. The source archive also includes this project's examples, template, and bundled fonts.
 
+## ATS parsing on pull requests
+
+After a successful PR resume build, `.github/workflows/ats.yml` submits both profiles' PDF and
+DOCX artifacts to [HireLayer's Resume Parser](https://hirelayer.co/api-docs/parse-resume). This
+runs when a PR is opened or reopened and after new commits. Push builds do not consume parser
+credits. Dependabot PRs skip the entire ATS workflow; their ordinary build/tests still run.
+
+The workflow posts one **ATS parsed resume preview** comment with the extracted text and
+structured candidate, experience, education, skills and other returned fields for each file.
+It creates the new comment before deleting previous comments carrying its hidden marker from
+`github-actions[bot]`, preserving human discussion and unrelated bot comments. Long output is
+truncated in the comment; download the complete `ats-results-…` JSON artifact from the linked
+ATS workflow run (retained for 14 days).
+
+One-time setup:
+
+1. Create a [HireLayer free account](https://hirelayer.co/pricing) and generate an API key.
+2. Add it as the repository Actions secret **`HIRELAYER_API_KEY`** under **Settings → Secrets
+   and variables → Actions**. Never commit the key or put it in a PR comment.
+3. Merge this workflow and its scripts into the default branch. GitHub only triggers
+   `workflow_run` workflows present there; the PR introducing the workflow cannot exercise it
+   before that merge. Open/update a non-Dependabot PR, or rerun an existing successful PR build.
+
+The free plan currently includes 50 credits/month. Each complete build parses four files,
+using at most four credits (12 complete runs/month); identical stored files are free on repeat
+requests. The workflow supplies file-content IDs for deduplication and retries transient
+HTTP failures. Resume files must each be at most 4.5 MB. The free plan stores files and parsed
+results with HireLayer; storage-free processing requires its Enterprise plan. See its
+[API reference](https://hirelayer.co/api-docs/parse-resume) and
+[pricing](https://hirelayer.co/pricing).
+
+Missing credentials, exhausted credits or parser failures produce a comment explaining the
+problem and fail the ATS workflow. Resume builds, releases and Pages remain independent.
+Choose **Re-run all jobs** in the **ATS resume preview** workflow after fixing configuration,
+so the parser runs again instead of reusing the previous failure report. Parsed results are an
+extraction preview, not a universal ATS score or a prediction of an employer's decision.
+
+Both jobs run only trusted default-branch scripts, and the downloaded ZIP is read as data,
+with file names, sizes, pairs and hashes checked before uploads. The parser job has read
+permissions; only the separate comment job has comment write permission. Fork PRs are
+resolved through the GitHub API, and old builds/closed PRs are skipped before posting.
+
+Weekly Dependabot version updates are configured in `.github/dependabot.yml` for `uv`
+(`pyproject.toml`/`uv.lock`) and GitHub Actions, including pinned action revisions. They activate
+when the config reaches the default branch. Dependabot alerts and automated security updates
+are separate repository settings and were already enabled when this workflow was added.
+
 ## Host the default PDF with GitHub Pages
 
 The default resume is hosted at [Resume_Aditya_Tapshalkar.pdf](https://adityataps.github.io/resume/Resume_Aditya_Tapshalkar.pdf) through GitHub Pages, without a separate CDN account. The hosted filename follows the default profile's `output_name`, giving browser downloads a descriptive filename. The workflow in `.github/workflows/pages.yml` follows successful main builds. The repository variable `PUBLISH_RESUME_PAGES=true` enables updates; setting it to `false` pauses future updates without removing the existing site.
