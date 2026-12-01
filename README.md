@@ -98,7 +98,7 @@ Open `templates/classic.docx` in Word or LibreOffice. The template controls US L
 
 Modify the named styles to change appearance:
 
-- `Resume Section` and `Resume Section New Page`: section headings.
+- `Resume Section First`, `Resume Section`, and `Resume Section New Page`: section headings. The first-heading and new-page styles omit extra top spacing.
 - `Resume Role` and `Resume Subtitle`: entry headings and organization lines.
 - `Resume Bullet` and `Resume Paragraph`: body layout.
 - `Resume Body Text` and `Resume Code`: character styles used for Markdown content.

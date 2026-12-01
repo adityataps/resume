@@ -51,6 +51,8 @@ def create_template(destination: Path):
         border.set(qn(f"w:{name}"), value)
     borders.append(border)
     heading.element.get_or_add_pPr().append(borders)
+    first_heading = style("Resume Section First", size=12, bold=True, keep=True)
+    first_heading.base_style = heading
     page_heading = style("Resume Section New Page", size=12, bold=True, keep=True)
     page_heading.base_style = heading
     page_heading.paragraph_format.page_break_before = True
@@ -101,7 +103,7 @@ def create_template(destination: Path):
     header.alignment = WD_ALIGN_PARAGRAPH.LEFT
     header.paragraph_format.space_after = Pt(4)
     name = header.add_run("{{ person.name }}")
-    name.font.name, name.font.size, name.font.bold = "Carlito", Pt(28), True
+    name.font.name, name.font.size, name.font.bold = "Carlito", Pt(32), True
     name.font.small_caps = True
     contact = section.header.add_paragraph("{{r person.contact }}")
     contact.alignment = WD_ALIGN_PARAGRAPH.LEFT
@@ -130,6 +132,8 @@ def create_template(destination: Path):
     control("{%p for section in sections %}")
     control("{%p if section.page_break_before %}")
     document.add_paragraph("{{ section.title }}", "Resume Section New Page")
+    control("{%p elif loop.first %}")
+    document.add_paragraph("{{ section.title }}", "Resume Section First")
     control("{%p else %}")
     document.add_paragraph("{{ section.title }}", "Resume Section")
     control("{%p endif %}")

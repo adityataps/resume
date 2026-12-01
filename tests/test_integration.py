@@ -22,6 +22,13 @@ def test_real_document_has_aligned_bullets_repeating_header_and_two_pages(tmp_pa
         for page in document:
             assert page.search_for("Test Person")
             assert page.search_for(f"Page {page.number + 1} of 2")
+        assert (
+            abs(
+                document[0].search_for("Experience")[0].y0
+                - document[1].search_for("Education")[0].y0
+            )
+            < 1
+        ), "First-page and new-page section headings should start at the same height"
         page = document[0]
         starts = [
             page.search_for(word)[0].x0
