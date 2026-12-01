@@ -90,7 +90,7 @@ Template and content paths resolve relative to the profile file. The output dire
 
 Both supplied profiles include `qr_code: ../assets/website-qr.png`, the original custom website QR image. Remove that line to build without it. Like other input paths, the image path resolves relative to the profile; its hash is recorded in build metadata.
 
-The stock template places the square image at 0.9 inches on the right of the first-page header, preserving its white border. The name and contact details align with the left edge of the section headings; the QR sits beside them, 0.35 inches from the top of the page. Later pages retain the text header, and the visible website link remains available. Use a square image with a clear four-module white border, and scan the final PDF and an actual-size print when replacing it.
+The stock template places the square image at 0.9 inches on the right of the first-page header, preserving its white border and adding a 0.75-point black outline. The name and contact details align with the left edge of the section headings; the QR sits beside them, 0.35 inches from the top of the page. Later pages retain the text header, and the visible website link remains available. Use a square image with a clear four-module white border, and scan the final PDF and an actual-size print when replacing it.
 
 ## Edit the Word template
 

@@ -5,4 +5,4 @@ subtitle: Eightfold.ai | Santa Clara, CA
 dates: May 2022 – December 2023
 ---
 
-- Built various full-stack features across the Talent Experience portal using Flask (Python) and React/Redux.
+- Built asynchronous job-listing pipelines with Airflow, Solr, and Flask, **reducing synchronous memory usage by 98.8% and API response latency by 85%**.

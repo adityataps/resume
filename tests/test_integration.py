@@ -57,7 +57,26 @@ def test_qr_code_only_appears_at_top_right_of_first_pdf_page(
                 box = pymupdf.Rect(images[0]["bbox"])
                 assert 500 < box.x0 < 520 and 570 < box.x1 < 580
                 assert 24 < box.y0 < 27 and 88 < box.y1 < 92
-                assert abs(box.width - 64.8) < 1
+                # LibreOffice insets the bitmap by the 0.75-point picture outline.
+                assert abs(box.width - 63.3) < 1
+                borders = [
+                    drawing
+                    for drawing in page.get_drawings()
+                    if drawing["color"] == (0, 0, 0)
+                    and drawing["rect"].x0 > 500
+                    and drawing["rect"].y1 < 100
+                ]
+                assert len(borders) == 4
+                assert all(abs(border["width"] - 0.75) < 0.02 for border in borders)
+                border_box = pymupdf.Rect(
+                    min(border["rect"].x0 for border in borders),
+                    min(border["rect"].y0 for border in borders),
+                    max(border["rect"].x1 for border in borders),
+                    max(border["rect"].y1 for border in borders),
+                )
+                assert border_box.contains(box)
+                assert abs(border_box.width - 64.8) < 1
+                assert abs(border_box.height - 64.8) < 1
                 for block in page.get_text("blocks"):
                     assert not box.intersects(pymupdf.Rect(block[:4]))
             else:

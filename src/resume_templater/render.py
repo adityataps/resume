@@ -13,7 +13,7 @@ from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.opc.part import XmlPart
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Inches
+from docx.shared import Inches, Pt
 from docxtpl import DocxTemplate, InlineImage, RichText
 from jinja2 import Environment, StrictUndefined, TemplateError
 from lxml.etree import XMLSyntaxError
@@ -37,7 +37,7 @@ def _qr_image(template: DocxTemplate, path: Path) -> InlineImage:
 
 
 def _position_qr_code(document, image_bytes: bytes) -> None:
-    """Float the QR in page one's header without altering paragraph geometry."""
+    """Outline and float the QR in page one's header without altering paragraph geometry."""
     section = document.sections[0]
     references = section._sectPr.xpath('./w:headerReference[@w:type="first"]')
     if not section.different_first_page_header_footer or not references:
@@ -65,6 +65,14 @@ def _position_qr_code(document, image_bytes: bytes) -> None:
             "qr_code requires exactly one {{ qr_code }} placeholder in a separate first-page header"
         )
     inline = matches[0]
+    outline = OxmlElement("a:ln")
+    outline.set("w", str(Pt(0.75)))
+    fill = OxmlElement("a:solidFill")
+    color = OxmlElement("a:srgbClr")
+    color.set("val", "000000")
+    fill.append(color)
+    outline.append(fill)
+    inline.xpath(".//pic:spPr")[0].append(outline)
     anchor = OxmlElement("wp:anchor")
     for name, value in {
         "distT": "0",
