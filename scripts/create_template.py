@@ -98,13 +98,13 @@ def create_template(destination: Path):
         value.font.color.rgb = RGBColor(0, 0, 0)
 
     header = section.header.paragraphs[0]
-    header.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    header.alignment = WD_ALIGN_PARAGRAPH.LEFT
     header.paragraph_format.space_after = Pt(4)
     name = header.add_run("{{ person.name }}")
     name.font.name, name.font.size, name.font.bold = "Carlito", Pt(22), True
     name.font.small_caps = True
     contact = section.header.add_paragraph("{{r person.contact }}")
-    contact.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    contact.alignment = WD_ALIGN_PARAGRAPH.LEFT
     contact.paragraph_format.space_after = Pt(0)
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER

@@ -92,7 +92,7 @@ def _position_qr_code(document, image_bytes: bytes) -> None:
     vertical = OxmlElement("wp:positionV")
     vertical.set("relativeFrom", "page")
     offset = OxmlElement("wp:posOffset")
-    offset.text = str(Inches(0.2))
+    offset.text = str(Inches(0.35))
     vertical.append(offset)
     anchor.append(vertical)
     for child in list(inline):

@@ -15,6 +15,14 @@ Putting an inline image beside the name would change header height and paginatio
 Patching the PDF alone would leave the editable DOCX inconsistent. Embed the supplied
 image in Word and convert that same document to PDF instead.
 
+## Header refinement
+
+After reviewing the first version, the user requested better QR placement. Align
+the name and contact details with the left body margin, and lower the QR to 0.35
+inches from the top so it sits beside the name. Keep its 0.9-inch size: the smaller
+0.8-inch preview failed the low-resolution scan check. Preserve body geometry,
+page counts, and the QR's first-page-only behavior.
+
 ## Verification
 
 Test optional configuration, missing/invalid assets, first-page-only image placement,

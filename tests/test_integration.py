@@ -49,12 +49,14 @@ def test_qr_code_only_appears_at_top_right_of_first_pdf_page(
                 (link["uri"], link["from"]) for link in original[index].get_links()
             ]
             assert page.search_for(f"Page {index + 1} of 2")
+            assert abs(page.search_for("Test Person")[0].x0 - 36) < 1
+            assert abs(page.search_for("site")[0].x0 - 36) < 1
             images = page.get_image_info()
             if index == 0:
                 assert len(images) == 1
                 box = pymupdf.Rect(images[0]["bbox"])
                 assert 500 < box.x0 < 520 and 570 < box.x1 < 580
-                assert 10 < box.y0 < 25 and box.y1 < 80
+                assert 24 < box.y0 < 27 and 88 < box.y1 < 92
                 assert abs(box.width - 64.8) < 1
                 for block in page.get_text("blocks"):
                     assert not box.intersects(pymupdf.Rect(block[:4]))
