@@ -18,6 +18,9 @@ MARKER = "<!-- resume-ats-preview -->"
 MAX_FILE_BYTES = 4_500_000
 MAX_ARCHIVE_BYTES = 20_000_000
 ENDPOINT = "https://hirelayer.co/api/v4/resumes/parse"
+# HireLayer sits behind Cloudflare, which rejects urllib's default "Python-urllib/x.y" agent
+# with a 403 (error 1010) before the request reaches the API.
+USER_AGENT = "resume-ats-preview/1.0 (+https://github.com/adityataps/resume)"
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -102,7 +105,11 @@ def parse_resume(filename: str, data: bytes, api_key: str) -> dict:
     request = Request(
         ENDPOINT,
         data=body,
-        headers={"X-API-Key": api_key, "Content-Type": f"multipart/form-data; boundary={boundary}"},
+        headers={
+            "X-API-Key": api_key,
+            "Content-Type": f"multipart/form-data; boundary={boundary}",
+            "User-Agent": USER_AGENT,
+        },
         method="POST",
     )
     for attempt in range(3):
