@@ -28,6 +28,8 @@ jobs:
     outputs:
       pr_number: ${{ steps.select.outputs.pr_number }}
       head_sha: ${{ steps.select.outputs.head_sha }}
+      default_pdf_url: ${{ steps.select.outputs.default_pdf_url }}
+      full_pdf_url: ${{ steps.select.outputs.full_pdf_url }}
       report_id: ${{ steps.report.outputs.artifact-id }}
     steps:
       # Only trusted default-branch code may run with the provider credential.
@@ -95,4 +97,6 @@ jobs:
           ATS_PR_NUMBER: ${{ needs.parse.outputs.pr_number }}
           ATS_HEAD_SHA: ${{ needs.parse.outputs.head_sha }}
           ATS_BUILD_RUN_ID: ${{ github.event.workflow_run.id }}
+          ATS_DEFAULT_PDF_URL: ${{ needs.parse.outputs.default_pdf_url }}
+          ATS_FULL_PDF_URL: ${{ needs.parse.outputs.full_pdf_url }}
         run: python3 -m scripts.ats_pr comment --report "$RUNNER_TEMP/ats-results/report.json"

@@ -153,6 +153,8 @@ def main() -> None:
         with Path(output_file).open("a", encoding="utf-8") as output:
             output.write(f"resume_archive={archives['resume'].name}\n")
             output.write(f"templater_archive={archives['templater'].name}\n")
+            output.write(f"default_pdf={profiles[0].output_name}.pdf\n")
+            output.write(f"full_pdf={profiles[1].output_name}.pdf\n")
 
 
 if __name__ == "__main__":

@@ -174,8 +174,23 @@ def render_comment(report: dict, build_url: str, results_url: str) -> str:
         MARKER,
         "## ATS parsed resume preview — HireLayer",
         f"**{status}.** [Resume build]({build_url}) · [Full JSON artifact]({results_url})",
-        "Parsed from the generated PDF/DOCX files. This checks extraction, not a hiring score.",
     ]
+    pdf_links = []
+    for role, label in [("default", "Default resume PDF"), ("full", "Full resume PDF")]:
+        if url := report.get("pdfs", {}).get(role):
+            if not re.fullmatch(re.escape(build_url) + r"/artifacts/[1-9][0-9]*", url):
+                raise ValueError("PDF artifact URL must belong to this resume build")
+            pdf_links.append(f"[{label}]({url})")
+    if pdf_links:
+        parts.extend(
+            [
+                "**Built PDFs:** " + " · ".join(pdf_links),
+                "GitHub sign-in is required. PDF downloads are retained for 14 days.",
+            ]
+        )
+    parts.append(
+        "Parsed from the generated PDF/DOCX files. This checks extraction, not a hiring score."
+    )
     if error := report.get("error"):
         parts.append("<pre>" + _clip(escape(error), 1_000) + "</pre>")
     if len(report["files"]) > 4:

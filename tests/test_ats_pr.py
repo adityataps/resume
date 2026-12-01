@@ -11,6 +11,7 @@ SHA = "a" * 40
 REPO = "owner/resume"
 RUN = {
     "id": 123,
+    "run_attempt": 2,
     "event": "pull_request",
     "conclusion": "success",
     "head_sha": SHA,
@@ -205,6 +206,88 @@ def test_oversized_artifact_is_rejected_before_download_outputs_are_written(tmp_
     assert not output_path.exists()
 
 
+def test_pdf_links_select_only_the_triggering_attempts_standalone_artifacts(tmp_path, monkeypatch):
+    event_path, output_path = tmp_path / "event.json", tmp_path / "outputs"
+    event_path.write_text(json.dumps({"workflow_run": RUN}))
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event_path))
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output_path))
+
+    def api(path, **kwargs):
+        if "/pulls?" in path:
+            return [pull_request()]
+        return {
+            "artifacts": [
+                {
+                    "name": "default-123-2.pdf",
+                    "id": 1000,
+                    "expired": False,
+                    "created_at": "2026-11-30T18:30:00Z",
+                    "size_in_bytes": 1000,
+                }
+            ]
+            + [
+                {
+                    "name": name,
+                    "id": artifact_id,
+                    "expired": expired,
+                    "created_at": "2026-11-30T18:45:30Z",
+                    "size_in_bytes": 1000,
+                }
+                for name, artifact_id, expired in [
+                    ("resumes-2026-11-30T184530Z-abcdef12.zip", 900, False),
+                    ("default-123-2.pdf", 901, False),
+                    ("full-123-2.pdf", 902, False),
+                    ("default-123-1.pdf", 801, False),
+                    ("full-123-2.pdf", 802, True),
+                    ("unrelated.pdf", 999, False),
+                ]
+            ]
+        }
+
+    monkeypatch.setattr(ats_pr, "_api", api)
+    ats_pr._select(REPO)
+    outputs = dict(line.split("=", 1) for line in output_path.read_text().splitlines())
+    assert (
+        outputs["default_pdf_url"]
+        == "https://github.com/owner/resume/actions/runs/123/artifacts/901"
+    )
+    assert (
+        outputs["full_pdf_url"] == "https://github.com/owner/resume/actions/runs/123/artifacts/902"
+    )
+
+
+@pytest.mark.parametrize("artifact_id", [0, "not-an-id", True])
+def test_invalid_pdf_artifact_ids_cannot_become_comment_urls(tmp_path, monkeypatch, artifact_id):
+    event_path, output_path = tmp_path / "event.json", tmp_path / "outputs"
+    event_path.write_text(json.dumps({"workflow_run": RUN}))
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event_path))
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output_path))
+
+    def api(path, **kwargs):
+        if "/pulls?" in path:
+            return [pull_request()]
+        return {
+            "artifacts": [
+                {
+                    "name": name,
+                    "id": identity,
+                    "expired": False,
+                    "created_at": "2026-11-30T18:45:30Z",
+                    "size_in_bytes": 1000,
+                }
+                for name, identity in [
+                    ("resumes-2026-11-30T184530Z-abcdef12.zip", 900),
+                    ("default-123-2.pdf", artifact_id),
+                ]
+            ]
+        }
+
+    monkeypatch.setattr(ats_pr, "_api", api)
+    with pytest.raises(ValueError, match="artifact ID"):
+        ats_pr._select(REPO)
+    assert not output_path.exists()
+
+
 def comment(number, body, *, login="github-actions[bot]", kind="Bot"):
     return {"id": number, "body": body, "user": {"login": login, "type": kind}}
 
@@ -297,6 +380,8 @@ def test_comment_cli_fails_the_check_after_publishing_a_provider_error(
         "ATS_HEAD_SHA": SHA,
         "ATS_BUILD_RUN_ID": "123",
         "GITHUB_RUN_ID": "456",
+        "ATS_DEFAULT_PDF_URL": "https://github.com/owner/resume/actions/runs/123/artifacts/901",
+        "ATS_FULL_PDF_URL": "https://github.com/owner/resume/actions/runs/123/artifacts/902",
     }.items():
         monkeypatch.setenv(name, value)
     monkeypatch.setattr("sys.argv", ["ats_pr", "comment", "--report", str(report_path)])
@@ -305,6 +390,14 @@ def test_comment_cli_fails_the_check_after_publishing_a_provider_error(
     assert failure.value.code == 1
     assert "quota exhausted" in github["comments"][-1]["body"]
     assert f"https://github.com/{REPO}/actions/runs/123" in github["comments"][-1]["body"]
+    assert (
+        "https://github.com/owner/resume/actions/runs/123/artifacts/901"
+        in github["comments"][-1]["body"]
+    )
+    assert (
+        "https://github.com/owner/resume/actions/runs/123/artifacts/902"
+        in github["comments"][-1]["body"]
+    )
 
 
 def test_api_errors_carry_gh_stderr(monkeypatch):

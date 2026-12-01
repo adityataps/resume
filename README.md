@@ -159,6 +159,13 @@ It creates the new comment before deleting previous comments carrying its hidden
 truncated in the comment; download the complete `ats-results-…` JSON artifact from the linked
 ATS workflow run (retained for 14 days).
 
+The same comment also links **Default resume PDF** and **Full resume PDF**, uploaded individually
+from that PR build without a ZIP wrapper. These are the exact PDFs included in the resume ZIP
+and sent to the ATS parser, and their links remain in the comment if parsing fails. GitHub
+sign-in is required to open Actions artifacts; downloads expire after 14 days. Each build
+attempt has distinct PDF artifact names, and the comment only links the triggering attempt.
+Builds predating standalone PDF uploads continue to show their existing ATS-only preview.
+
 One-time setup:
 
 1. Create a [HireLayer free account](https://hirelayer.co/pricing) and generate an API key.
