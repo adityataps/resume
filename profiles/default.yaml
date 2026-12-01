@@ -28,10 +28,7 @@ sections:
   page_break_before: true
 - title: Education
   entries:
-  - education-school
-  - education-ms
-  - education-bs
-  - education-details
+  - education
 - title: Certifications
   entries:
   - gcp-certification
@@ -39,5 +36,5 @@ sections:
 - title: Projects
   entries:
   - homelab
-  - clanker-gauntlet
   - local-llm-benchmark
+  - clanker-gauntlet

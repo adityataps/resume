@@ -23,10 +23,7 @@ sections:
   - undergraduate-research
 - title: Education
   entries:
-  - education-school
-  - education-ms
-  - education-bs
-  - education-details
+  - education
 - title: Certifications
   entries:
   - gcp-certification
@@ -40,8 +37,8 @@ sections:
   - homelab
   - kerasblocks
   - unmasker
-  - clanker-gauntlet
   - local-llm-benchmark
+  - clanker-gauntlet
   - agentic-smart-search
   - cancer-qol
   - ad-gcn
