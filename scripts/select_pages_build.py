@@ -39,9 +39,13 @@ def main() -> None:
             raise ValueError("--repository or GH_REPO is required")
         runs = []
         for event in ["push", "workflow_dispatch"]:
+            # No server-side status filter: the runs API's status=success filter has been
+            # observed to omit valid successful runs (rerun attempts, and at least one
+            # ordinary completed run), which silently selected a stale build for Pages.
+            # Fetch the recent runs per event and filter client-side instead.
             response = _api(
                 f"repos/{args.repository}/actions/workflows/build.yml/runs"
-                f"?branch=main&status=success&event={event}&per_page=1"
+                f"?branch=main&event={event}&per_page=10"
             )
             runs.extend(response["workflow_runs"])
         selected = select_latest_successful(runs, args.repository)
