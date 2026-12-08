@@ -21,6 +21,10 @@ sections:
 - title: Technical Skills
   entries:
   - technical-skills
+- title: Certifications
+  entries:
+  - gcp-certification
+  - aws-certification
 - title: Research Experience
   entries:
   - graduate-research
@@ -29,10 +33,6 @@ sections:
 - title: Education
   entries:
   - education
-- title: Certifications
-  entries:
-  - gcp-certification
-  - aws-certification
 - title: Projects
   entries:
   - homelab
