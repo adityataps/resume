@@ -35,6 +35,7 @@ sections:
   - education
 - title: Projects
   entries:
+  - payinvestigator
   - homelab
   - local-llm-benchmark
   - clanker-gauntlet
