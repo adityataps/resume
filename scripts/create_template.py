@@ -56,7 +56,10 @@ def create_template(destination: Path):
     page_heading = style("Resume Section New Page", size=12, bold=True, keep=True)
     page_heading.base_style = heading
     page_heading.paragraph_format.page_break_before = True
-    style("Resume Role", bold=True, before=9, keep=True)
+    role_style = style("Resume Role", bold=True, before=9, keep=True)
+    role_first_style = document.styles.add_style("Resume Role First", WD_STYLE_TYPE.PARAGRAPH)
+    role_first_style.base_style = role_style
+    role_first_style.paragraph_format.space_before = Pt(4)
     style("Resume Subtitle", bold=True, italic=True, keep=True)
     style("Resume Paragraph", before=3)
     bullet = style("Resume Bullet", before=4)
@@ -138,7 +141,11 @@ def create_template(destination: Path):
     document.add_paragraph("{{ section.title }}", "Resume Section")
     control("{%p endif %}")
     control("{%p for entry in section.entries %}")
-    control("{%p if entry.title %}")
+    control("{%p if entry.title and loop.first %}")
+    role_first = document.add_paragraph("{{ entry.title }}", "Resume Role First")
+    date = role_first.add_run("\t{{ entry.dates }}")
+    date.italic = True
+    control("{%p elif entry.title %}")
     role = document.add_paragraph("{{ entry.title }}", "Resume Role")
     date = role.add_run("\t{{ entry.dates }}")
     date.italic = True
